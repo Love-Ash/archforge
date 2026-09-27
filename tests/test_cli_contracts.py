@@ -140,26 +140,13 @@ def test_finding_location_payload(tmp_path):
     assert loc["paragraph"] == 0 and loc["run"] == 0
 
 def test_skill_pack_sync():
-    """The repo-root skills/ (for discovery), the claude-plugin/ bundle copy (for the
-    Claude directory), and the package-bundled copy (the canonical one) must not
-    drift apart."""
-    canonical = os.path.join(_repo_root(), "src", "archforge", "skills",
-                             "archforge-pptx-lint", "SKILL.md")
-    with open(canonical, "rb") as f:
-        want = f.read()
-    for parts in (("skills", "archforge-pptx-lint", "SKILL.md"),
-                  ("claude-plugin", "skills", "archforge-pptx-lint", "SKILL.md")):
-        path = _require_repo_file(*parts)
-        with open(path, "rb") as f:
-            assert f.read() == want, "%s drifted from the package copy" % "/".join(parts)
-
-def test_plugin_manifests_match():
-    """The repo-root plugin manifest and the claude-plugin/ bundle manifest describe
-    the same plugin; a field changed in one must change in the other."""
-    root = _require_repo_file(".claude-plugin", "plugin.json")
-    bundle = _require_repo_file("claude-plugin", ".claude-plugin", "plugin.json")
-    with open(root, encoding="utf-8") as fa, open(bundle, encoding="utf-8") as fb:
-        assert json.load(fa) == json.load(fb)
+    """The repo-root skills/ (for discovery) and the package-bundled copy (the
+    canonical one) must not drift apart."""
+    a = _require_repo_file("skills", "archforge-pptx-lint", "SKILL.md")
+    b = os.path.join(_repo_root(), "src", "archforge", "skills",
+                     "archforge-pptx-lint", "SKILL.md")
+    with open(a, "rb") as fa, open(b, "rb") as fb:
+        assert fa.read() == fb.read(), "루트 skills/ 사본과 패키지 정본이 다릅니다"
 
 def test_skill_frontmatter_name_matches_dir():
     """Agent Skills spec: frontmatter name == the skill directory name (regression

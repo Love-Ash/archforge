@@ -249,8 +249,7 @@ flowchart LR
 Agent Skills 스킬팩(SKILL.md + YAML frontmatter 표준)이 이 루프와 코드별 수정 가이드를
 에이전트에게 가르칩니다. wheel에 동봉되므로 `pip install archforge` 후
 `archforge skill --install`이면 끝이고, 리포를 클론했다면 `skills/archforge-pptx-lint/`를
-그대로 써도 됩니다. `claude-plugin/` 폴더는 같은 스킬을 Claude 플러그인 번들로 묶은 것입니다.
-스킬 하나만 들어 있고 훅, 명령, 에이전트, MCP 서버는 없습니다.
+그대로 써도 됩니다.
 
 린트 통과가 완성이라는 뜻은 아닙니다. 이 린터는 기계로 잡히는 결함군을 담당하고, 페이지 구성과
 서사의 품질은 여전히 렌더를 보는 눈의 몫입니다.

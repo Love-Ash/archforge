@@ -11,7 +11,6 @@ release moment", so on main these are always equal:
   - README.md / README.ko.md  Action example tag and pre-commit rev
   - .pre-commit-hooks.yaml    usage-comment rev
   - .claude-plugin/plugin.json  version (plugin marketplaces gate updates on it)
-  - claude-plugin/.claude-plugin/plugin.json  version (the Claude directory bundle)
 
 Exit 1 with a diff-style listing on any mismatch. Runs in CI on every push.
 """
@@ -50,9 +49,8 @@ def main():
     for found in re.findall(r"rev: v([0-9][^\s\"']*)", _read(".pre-commit-hooks.yaml")):
         checks.append((".pre-commit-hooks.yaml rev", found))
 
-    for rel in (".claude-plugin/plugin.json", "claude-plugin/.claude-plugin/plugin.json"):
-        manifest = json.loads(_read(rel))
-        checks.append(("%s version" % rel, manifest.get("version")))
+    manifest = json.loads(_read(".claude-plugin/plugin.json"))
+    checks.append((".claude-plugin/plugin.json version", manifest.get("version")))
 
     bad = [(where, got) for where, got in checks if got != truth]
     print("version truth (pyproject.toml): %s  |  %d reference(s) checked"

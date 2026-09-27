@@ -263,8 +263,7 @@ search for what the linter meant.
 The Agent Skills pack (standard SKILL.md + YAML frontmatter) teaches this loop and
 per-code fixes to any supporting agent (Claude Code, Codex, ...). It ships inside the
 wheel: `archforge skill --install`. If you cloned the repo, `skills/archforge-pptx-lint/`
-is the same file. The `claude-plugin/` folder packages that skill as a Claude plugin
-bundle: one skill, no hooks, commands, agents, or MCP servers.
+is the same file.
 
 A passing lint is not a finished deck: the linter owns the mechanical defect class;
 composition and narrative still need eyes on renders.
