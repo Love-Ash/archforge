@@ -54,6 +54,11 @@ This skill pack ships inside the wheel: after `pip install archforge`, run
 `archforge skill` to print it or `archforge skill --install [DIR]` to install it.
 No repo clone needed.
 
+If `pip install archforge` stops with `externally-managed-environment`, the system
+manages that Python: create a virtual environment (`python -m venv .venv`), activate
+it, and install there. If the environment has no shell or no network access, tell the
+user the linter cannot run here. Never report lint results the linter did not produce.
+
 `--json` output shape:
 
 ```json
