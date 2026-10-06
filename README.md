@@ -268,6 +268,43 @@ is the same file.
 A passing lint is not a finished deck: the linter owns the mechanical defect class;
 composition and narrative still need eyes on renders.
 
+## What it runs, sends, and fetches
+
+This repository is also a Claude Code plugin. The plugin adds one skill,
+`archforge-pptx-lint`, and nothing else: no hooks, commands, agents, or MCP servers.
+Its only network access is installing the linter from PyPI.
+
+- The skill's install step is `pip install archforge==0.11.0`. pip fetches that release
+  from PyPI, plus whichever of its dependencies are missing: python-pptx 1.x, Pillow 10
+  or later, and their own (lxml, XlsxWriter, typing-extensions). Those dependency
+  versions resolve at install time. If the system Python refuses the install
+  (`externally-managed-environment`), the skill has Claude create a virtual environment
+  in `.venv` and install there.
+- Whenever Claude builds, edits, or reviews a `.pptx`, the skill has it run the
+  `archforge` command on that file. The linter reads the file on the machine where it
+  runs, makes no network requests, and sends your decks and its findings nowhere. With
+  `--timeout`, it re-runs the same command in a child process on the same machine, and
+  that child makes no network requests either.
+- The skill also asks Claude to look at the rendered pages before calling a deck done.
+  The plugin ships no renderer and installs none; Claude uses a renderer only if the
+  machine already has one.
+- The linter writes a file only when a flag or subcommand asks for one: a SARIF, JUnit,
+  or HTML report, a baseline, a fixed copy from `archforge fix`, the two demo decks from
+  `archforge demo` (in `archforge-demo/`), or this skill from `archforge skill --install`
+  (in `.claude/skills/` unless you name a folder). JSON goes to standard output.
+- The plugin needs a shell with Python 3.9 or later. Where Claude has no shell or no
+  network, the skill tells it to say the linter cannot run there rather than report
+  results the linter did not produce.
+
+Everything else in the repository runs only when you start it yourself. The browser page
+in `web/` loads Pyodide and the libraries that Pyodide release ships (lxml, Pillow,
+typing-extensions, micropip) from cdn.jsdelivr.net, with the loader pinned by version and
+an integrity hash. It then fetches python-pptx and archforge at pinned versions from
+PyPI, plus XlsxWriter, a python-pptx dependency, at whatever version PyPI resolves. The
+deck you drop is read inside the page and is not uploaded. The GitHub Action
+(`action.yml`) runs in your CI when a workflow calls it, and the scripts in `scripts/`,
+`corpus/`, and `benchmarks/` are maintainer tools. The plugin calls none of them.
+
 ## Community and contributing
 
 - Found a false positive? [Report it with the FP template](https://github.com/Love-Ash/archforge/issues/new/choose): a repro deck makes it a permanent regression fixture, the most valuable contribution this project takes.
