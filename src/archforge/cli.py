@@ -114,7 +114,15 @@ def _timeout_reexec(argv):
                                  "got %r" % secs), file=sys.stderr)
         return 2
     import subprocess
-    env = dict(os.environ)
+    # The child is this same linter, so it gets only what an interpreter needs to start and
+    # to report, time-stamp, and wrap help text the way the parent would; tokens and keys
+    # in the parent's environment stay in the parent (0.11.x).
+    keep = {"PATH", "PATHEXT", "SYSTEMROOT", "SYSTEMDRIVE", "WINDIR", "COMSPEC", "TEMP",
+            "TMP", "TMPDIR", "HOME", "USERPROFILE", "HOMEDRIVE", "HOMEPATH", "APPDATA",
+            "LOCALAPPDATA", "LANG", "LANGUAGE", "TZ", "COLUMNS", "VIRTUAL_ENV",
+            "LD_LIBRARY_PATH", "DYLD_LIBRARY_PATH", "DYLD_FALLBACK_LIBRARY_PATH"}
+    env = {k: v for k, v in os.environ.items()
+           if k.upper() in keep or k.upper().startswith(("LC_", "PYTHON", "ARCHFORGE_"))}
     env["_ARCHFORGE_TIMEOUT_CHILD"] = "1"
     try:
         return subprocess.call([sys.executable, "-m", "archforge"] + rest,

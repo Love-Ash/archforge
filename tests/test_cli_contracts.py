@@ -444,6 +444,30 @@ def test_timeout_flag(tmp_path):
         r = run_cli([deck, "--timeout", bad])
         assert r.returncode == 2, (bad, r.returncode)
 
+
+def test_timeout_child_gets_allowlisted_env(monkeypatch):
+    """0.11.x: the --timeout child is this same linter, so it gets the variables an
+    interpreter and the report language need, and a token in the caller's environment
+    does not reach it."""
+    import subprocess
+    import archforge.cli as cli
+    seen = {}
+
+    def fake_call(cmd, **kw):
+        seen.update(kw["env"])
+        return 0
+
+    monkeypatch.setattr(subprocess, "call", fake_call)
+    monkeypatch.delenv("_ARCHFORGE_TIMEOUT_CHILD", raising=False)
+    monkeypatch.setenv("GITHUB_TOKEN", "canary-secret")
+    monkeypatch.setenv("ARCHFORGE_LANG", "en")
+    monkeypatch.setenv("LC_ALL", "C")
+    assert cli._timeout_reexec(["deck.pptx", "--timeout", "5"]) == 0
+    assert "GITHUB_TOKEN" not in seen
+    assert seen["ARCHFORGE_LANG"] == "en" and seen["LC_ALL"] == "C"
+    assert "PATH" in {k.upper() for k in seen}
+    assert seen["_ARCHFORGE_TIMEOUT_CHILD"] == "1"
+
 def test_output_path_missing_dir_is_controlled(tmp_path):
     """0.7.1: a --sarif/--junit/--write-baseline target under a nonexistent directory is
     a controlled exit 2, not a traceback after linting."""
