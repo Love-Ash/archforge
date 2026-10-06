@@ -20,6 +20,7 @@ reads the forms this repository uses: pip and python -m pip, npm, npx, bunx, uvx
 pipx run, pnpm and yarn dlx, and the web page's micropip call. A registry package
 without an exact version fails; local installs (paths, `-e`, wheels, `$VAR` paths) are
 exempt, and so is CHANGELOG.md, which records history.
+The manifest's `icon`, when set, must name a file inside the repository.
 
 Usage: python scripts/check_version_consistency.py [ROOT]
 ROOT defaults to the repository this script sits in; pass a copy to test the gate.
@@ -153,6 +154,18 @@ def main(root=ROOT):
 
     manifest = json.loads(_read(root, ".claude-plugin/plugin.json"))
     checks.append((".claude-plugin/plugin.json version", manifest.get("version")))
+    # `claude plugin validate` accepts any icon value (a missing file and a number both
+    # pass), so a moved asset would silently drop the directory listing's icon.
+    broken = []
+    icon = manifest.get("icon")
+    if icon is not None:
+        base = os.path.normpath(root)
+        path = os.path.normpath(os.path.join(base, str(icon)))
+        if not (isinstance(icon, str) and path.startswith(base + os.sep)
+                and os.path.isfile(path)):
+            broken.append(".claude-plugin/plugin.json icon %r is not a file in the "
+                          "repository" % (icon,))
+
     m = re.search(r'ARCHFORGE_VERSION\s*=\s*"([^"]+)"', _read(root, "web/index.html"))
     checks.append(("web/index.html ARCHFORGE_VERSION", m.group(1) if m else None))
 
@@ -181,7 +194,9 @@ def main(root=ROOT):
         print("MISMATCH  %-40s %s (expected %s)" % (where, got, truth))
     for rel, cmd in unpinned:
         print("UNPINNED  %-40s %s" % (rel, cmd[:120]))
-    return 1 if bad or unpinned else 0
+    for msg in broken:
+        print("BROKEN    %s" % msg)
+    return 1 if bad or unpinned or broken else 0
 
 
 if __name__ == "__main__":
