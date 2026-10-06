@@ -6,7 +6,7 @@ blank-document theme shipping empty ea slots while `add shape` writes no run a:e
 so a Hangul run resolves to a Latin-only face (the E1 class); the clean fixture sets
 the East Asian slot explicitly via `--prop font.ea`.
 
-Requires the `officecli` binary on PATH (npm i -g @officecli/officecli). The committed
+Requires the `officecli` binary on PATH (npm i -g @officecli/officecli@1.0.135). The committed
 .pptx files were generated with OfficeCLI 1.0.135; this script regenerates them but is
 not run in CI (CI lints the committed binaries via corpus/run_corpus.py).
 
@@ -21,7 +21,7 @@ HERE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "officecli")
 
 
 def _officecli():
-    # Windows npm installs both an extensionless sh shim and officecli.cmd;
+    # On Windows the npm package puts both an extensionless sh shim and officecli.cmd on PATH;
     # CreateProcess can only execute the latter, so resolve explicitly.
     return shutil.which("officecli.cmd") or shutil.which("officecli")
 
@@ -55,7 +55,7 @@ def _build(path, title, shapes):
 
 def main():
     if shutil.which("officecli") is None:
-        raise SystemExit("officecli binary not found on PATH (npm i -g @officecli/officecli)")
+        raise SystemExit("officecli binary not found on PATH (npm i -g @officecli/officecli@1.0.135)")
     os.makedirs(HERE, exist_ok=True)
 
     _build(os.path.join(HERE, "e1_default_hangul.pptx"),

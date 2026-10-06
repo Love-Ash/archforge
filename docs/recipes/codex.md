@@ -3,7 +3,7 @@
 Agents cannot see their own renders; give them the gate as a tool.
 
 ```bash
-pip install archforge
+pip install archforge==0.11.0
 ```
 
 System-prompt contract (works for any agent framework, including MCP-wrapped shells):

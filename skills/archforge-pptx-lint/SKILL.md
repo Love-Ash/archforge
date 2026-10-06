@@ -23,8 +23,7 @@ Run it EVERY time, not just when something looks wrong:
 ## Install and run
 
 ```
-pip install archforge            # from PyPI
-pip install -e <repo-path>       # or from the repo, for development
+pip install archforge==0.11.0    # from PyPI, pinned to this release
 archforge deck.pptx --profile full --fail-incomplete --json   # THE agent command
                                             # need the AI-tell rules (default is core)
 archforge deck.pptx              # objective defects only (core, the 0.4.0 default)
@@ -50,11 +49,11 @@ archforge demo                   # build broken.pptx + fixed.pptx and lint both 
 archforge skill --install        # install this skill pack into ./.claude/skills
 ```
 
-This skill pack ships inside the wheel: after `pip install archforge`, run
+This skill pack ships inside the wheel: after `pip install archforge==0.11.0`, run
 `archforge skill` to print it or `archforge skill --install [DIR]` to install it.
 No repo clone needed.
 
-If `pip install archforge` stops with `externally-managed-environment`, the system
+If `pip install archforge==0.11.0` stops with `externally-managed-environment`, the system
 manages that Python: create a virtual environment (`python -m venv .venv`), activate
 it, and install there. If the environment has no shell or no network access, tell the
 user the linter cannot run here. Never report lint results the linter did not produce.

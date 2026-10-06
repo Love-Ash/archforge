@@ -2,8 +2,8 @@
 // one the test suite uses, so cross-generator behavior is covered. Ground truth per
 // deck is established by construction plus XML inspection (see corpus/README.md).
 //
-// Usage: npx -y pptxgenjs@4 --help is not a thing; run via:
-//   cd corpus && npm i pptxgenjs@4 --no-save && node gen_pptxgenjs.js
+// Usage (4.0.1 is the version the committed decks came from):
+//   cd corpus && npm i pptxgenjs@4.0.1 --no-save && node gen_pptxgenjs.js
 const pptxgen = require("pptxgenjs");
 const path = require("path");
 

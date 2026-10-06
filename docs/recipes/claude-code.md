@@ -3,7 +3,7 @@
 The skill pack teaches Claude Code the whole build-lint-fix loop in one command:
 
 ```bash
-pip install archforge
+pip install archforge==0.11.0
 archforge skill --install        # installs into ./.claude/skills
 ```
 

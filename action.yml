@@ -54,11 +54,12 @@ inputs:
     description: >-
       Where archforge is installed from. "action" (default) installs the exact source
       checked out at this action's ref: pinning `uses: ...@vX.Y.Z` pins the linter.
-      "pypi" installs from PyPI instead (the `version` input, or latest).
+      "pypi" installs that exact release from PyPI instead (the `version` input is then
+      required; an empty version fails rather than installing whatever is latest).
     required: false
     default: 'action'
   version:
-    description: 'PyPI version to install when source is "pypi" (empty = latest release).'
+    description: 'Exact PyPI version to install when source is "pypi", e.g. 0.11.0 (required then).'
     required: false
     default: ''
   extra-args:
@@ -127,11 +128,14 @@ runs:
           action)
             python3 -m pip install --disable-pip-version-check "$GITHUB_ACTION_PATH" ;;
           pypi)
-            if [ -n "$AF_VERSION" ]; then
-              python3 -m pip install --disable-pip-version-check "archforge==$AF_VERSION"
-            else
-              python3 -m pip install --disable-pip-version-check archforge
-            fi ;;
+            # An unpinned or wildcard install would lint with whatever PyPI serves today,
+            # so a release could change verdicts under a pinned workflow. Fail instead
+            # (fail-safe): only a plain release number such as 0.11.0 or 1.0.0rc1 passes.
+            if ! [[ "$AF_VERSION" =~ ^[0-9]+(\.[0-9]+)*((a|b|rc)[0-9]+)?(\.post[0-9]+)?(\.dev[0-9]+)?$ ]]; then
+              echo "archforge action: source 'pypi' needs an exact 'version' input such as 0.11.0, got '$AF_VERSION'" >&2
+              exit 2
+            fi
+            python3 -m pip install --disable-pip-version-check "archforge==$AF_VERSION" ;;
           *)
             # A typo'd source must fail, not silently pick a default (fail-safe)
             echo "archforge action: input 'source' must be 'action' or 'pypi', got '$AF_SOURCE'" >&2

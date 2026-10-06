@@ -20,7 +20,7 @@ gated the same way; every other gate is script-independent.
 
 [Quickstart](#30-seconds) · [What it catches](#what-it-catches) · [CI](#ci) · [Calibration record](docs/CALIBRATION.md) · [Corpus results](docs/ACCURACY.md) · [Discussions](https://github.com/Love-Ash/archforge/discussions) · [한국어 README](README.ko.md)
 
-**AI agents / LLMs:** read [llms.txt](llms.txt), or `pip install archforge` then `archforge skill --install` to teach your agent the build-lint-fix loop.
+**AI agents / LLMs:** read [llms.txt](llms.txt), or `pip install archforge==0.11.0` then `archforge skill --install` to teach your agent the build-lint-fix loop.
 
 ![demo](docs/assets/showcase-en.gif)
 
@@ -51,7 +51,7 @@ the deck ships only when it is clean
 ```
 
 ```bash
-pip install archforge
+pip install archforge==0.11.0
 archforge demo        # builds broken.pptx + fixed.pptx and lints both, in front of you
 ```
 

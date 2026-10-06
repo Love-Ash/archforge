@@ -51,7 +51,7 @@ jobs:
         # behind Ruff's preview flag, so plain `ruff check --select E3` silently selects
         # nothing and passes: the flag is load-bearing, not decoration.
         run: |
-          python -m pip install ruff
+          python -m pip install ruff==0.16.10
           python -m ruff check --select E302,E303,E305 --preview src/archforge/
 
   package:
@@ -65,7 +65,7 @@ jobs:
           python-version: "3.12"
       - name: Build
         run: |
-          python -m pip install build
+          python -m pip install build==1.6.1
           python -m build
       - name: Wheel contains skill pack
         run: |
@@ -79,7 +79,7 @@ jobs:
           EOF
       - name: Metadata check (twine)
         run: |
-          python -m pip install twine
+          python -m pip install twine==7.0.0
           python -m twine check dist/*
       - name: Install wheel and smoke
         run: |

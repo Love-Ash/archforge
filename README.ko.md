@@ -16,7 +16,7 @@
 
 [30초 시작](#30초) · [무엇을 잡나](#무엇을-잡나) · [CI](#ci) · [실측 기록](docs/CALIBRATION.md) · [코퍼스 결과](docs/ACCURACY.md) · [Discussions](https://github.com/Love-Ash/archforge/discussions) · [English README](README.md)
 
-**AI 에이전트 / LLM:** [llms.txt](llms.txt)를 읽히거나, `pip install archforge` 후 `archforge skill --install` 이면 에이전트가 빌드-린트-수정 루프를 배웁니다.
+**AI 에이전트 / LLM:** [llms.txt](llms.txt)를 읽히거나, `pip install archforge==0.11.0` 후 `archforge skill --install` 이면 에이전트가 빌드-린트-수정 루프를 배웁니다.
 
 ![demo](docs/assets/showcase-ko.gif)
 
@@ -47,7 +47,7 @@
 ```
 
 ```bash
-pip install archforge
+pip install archforge==0.11.0
 archforge demo        # broken.pptx + fixed.pptx 를 만들어 눈앞에서 바로 린트
 ```
 
@@ -247,7 +247,7 @@ flowchart LR
 도형과 run 단위로 수정 지점을 특정하므로 고치는 쪽이 검색할 필요가 없습니다.
 
 Agent Skills 스킬팩(SKILL.md + YAML frontmatter 표준)이 이 루프와 코드별 수정 가이드를
-에이전트에게 가르칩니다. wheel에 동봉되므로 `pip install archforge` 후
+에이전트에게 가르칩니다. wheel에 동봉되므로 `pip install archforge==0.11.0` 후
 `archforge skill --install`이면 끝이고, 리포를 클론했다면 `skills/archforge-pptx-lint/`를
 그대로 써도 됩니다.
 

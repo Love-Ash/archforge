@@ -3,11 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>archforge — PPTX 검사</title>
+<title>archforge · PPTX 검사</title>
 <link rel="icon" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2NCA2NCI+PHJlY3Qgd2lkdGg9IjY0IiBoZWlnaHQ9IjY0IiByeD0iMTQiIGZpbGw9IiMxRDFEMUYiLz48dGV4dCB4PSIzMiIgeT0iNDQiIGZvbnQtZmFtaWx5PSJzeXN0ZW0tdWksc2Fucy1zZXJpZiIgZm9udC1zaXplPSIzNiIgZm9udC13ZWlnaHQ9IjcwMCIgZmlsbD0iI0ZGRkZGRiIgdGV4dC1hbmNob3I9Im1pZGRsZSI+YTwvdGV4dD48L3N2Zz4=">
 <meta name="theme-color" content="#F5F5F7">
 <meta name="description" content="한글 폰트, 작은 글자, 겹친 요소를 배포 전에 확인하는 PPTX 검사. 파일은 브라우저 밖으로 나가지 않습니다.">
-<meta property="og:title" content="archforge — PPTX 검사">
+<meta property="og:title" content="archforge · PPTX 검사">
 <meta property="og:description" content="한글 폰트, 작은 글자, 겹친 요소를 배포 전에 확인합니다. 검사는 브라우저 안에서만 실행됩니다.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://love-ash.github.io/archforge/">
@@ -24,9 +24,9 @@
   html, body { margin:0; }
   body {
     background:var(--bg); color:var(--ink); min-height:100vh;
-    font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",
-      "Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif;
+    font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI","Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif;
     font-size:15px; line-height:1.5;
+    word-break:keep-all; overflow-wrap:break-word; font-synthesis:none;
   }
   .shell {
     max-width:960px; margin-inline:auto;
@@ -143,8 +143,8 @@
               font-size:13px; line-height:20px; font-weight:600; white-space:nowrap; }
   td.t-code .dot { display:inline-block; width:6px; height:6px; margin-right:8px; vertical-align:2px; }
   td.t-page { font-size:13px; line-height:20px; color:var(--subdued); }
-  td.t-msg { font-size:14px; line-height:21px; font-weight:500; min-width:0; overflow-wrap:anywhere; }
-  td.t-det { font-size:13px; line-height:20px; color:var(--subdued); min-width:0; overflow-wrap:anywhere; }
+  td.t-msg { font-size:14px; line-height:21px; font-weight:500; min-width:0; overflow-wrap:break-word; }
+  td.t-det { font-size:13px; line-height:20px; color:var(--subdued); min-width:0; overflow-wrap:break-word; }
   .sr { position:absolute; width:1px; height:1px; margin:-1px; overflow:hidden;
         clip:rect(0 0 0 0); white-space:nowrap; }
   @media (max-width:679px) {
@@ -227,6 +227,7 @@ json.dumps(doc, ensure_ascii=False)
 <script>
 "use strict";
 var ARCHFORGE_VERSION = "0.11.0";   // pinned: the verdict states which engine judged the deck
+var PYTHON_PPTX_VERSION = "1.0.2";  // pinned too: the engine reads every deck through this parser
 var pyReady = null;
 
 var drop = document.getElementById("drop");
@@ -262,12 +263,12 @@ async function buildEngine() {
   status("검사 규칙을 불러오는 중");
   var mp = py.pyimport("micropip");
   try {
-    await mp.install(["python-pptx", "archforge==" + ARCHFORGE_VERSION]);
+    await mp.install(["python-pptx==" + PYTHON_PPTX_VERSION, "archforge==" + ARCHFORGE_VERSION]);
   } catch (e) {
     // In the minutes after a release, PyPI's index caches can still serve a listing
     // without the pinned version. One quiet retry covers that window.
     await new Promise(function (r) { setTimeout(r, 4000); });
-    await mp.install(["python-pptx", "archforge==" + ARCHFORGE_VERSION]);
+    await mp.install(["python-pptx==" + PYTHON_PPTX_VERSION, "archforge==" + ARCHFORGE_VERSION]);
   }
   return py;
 }
@@ -320,7 +321,7 @@ function render(doc, name) {
         "<span class='sr'>" + f.sevKo + " </span>" + esc(f.code) + "</td>" +
         "<td class='t-page'>" + (Number(f.page) > 0 ? Number(f.page) + "쪽" : "전체") + "</td>" +
         "<td class='t-msg'>" + esc(f.message) + "</td>" +
-        "<td class='t-det'>" + (f.detail ? esc(f.detail) : "—") + "</td></tr>";
+        "<td class='t-det'>" + (f.detail ? esc(f.detail) : "-") + "</td></tr>";
     });
     html += "<table><colgroup><col class='c-code'><col class='c-page'><col class='c-msg'><col></colgroup>" +
       "<thead><tr><th scope='col'>코드</th><th scope='col'>페이지</th>" +

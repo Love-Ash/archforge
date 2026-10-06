@@ -3,8 +3,8 @@
 
 Config discovery: --config explicit > deck file's folder > current folder, for
 .archforge.json / .archforge.yml(.yaml). JSON is always supported with no dependency;
-YAML only when PyYAML is present (`pip install archforge[yaml]`). CLI flags override the
-config file.
+YAML only when PyYAML is present (the `archforge[yaml]` extra, at the installed version).
+CLI flags override the config file.
 
 Supported keys:
   profile: core|full|editorial
@@ -58,9 +58,16 @@ def load_config(path: str) -> Tuple[Dict, List[str]]:
         try:
             import yaml   # optional extra: archforge[yaml]
         except ImportError:
-            raise RuntimeError(
-                "YAML config needs PyYAML: pip install archforge[yaml] "
-                "(or use .archforge.json)")
+            # Pin the extra to the running version: an unpinned install hint can pull a
+            # different archforge than the one that just read this config.
+            try:
+                from . import __version__
+                fix = ('pip install "archforge[yaml]==%s"'
+                       % __version__)
+            except ImportError:   # standalone execution (python cli.py): no package version
+                fix = "install the archforge[yaml] extra"
+            raise RuntimeError("YAML config needs PyYAML: %s (or use .archforge.json)"
+                               % fix)
         with open(path, encoding="utf-8") as f:
             data = yaml.safe_load(f) or {}
     else:

@@ -15,7 +15,7 @@ python corpus/run_corpus.py     # lint every deck, compare against manifests, ex
 - `python-pptx/`: defects seeded by construction. The manifest's `expected` is true by
   construction, not by trusting the linter (e.g. Hangul deliberately placed on a
   Latin-only `a:latin` with the default theme's empty ea slot).
-- `pptxgenjs/`: the same defect patterns emitted by a different generator (PptxGenJS 4,
+- `pptxgenjs/`: the same defect patterns emitted by a different generator (PptxGenJS 4.0.1,
   `gen_pptxgenjs.js`), so cross-generator XML shapes are covered. Ground truth is by
   construction plus XML inspection against the measured resolution model
   ([docs/CALIBRATION.md](../docs/CALIBRATION.md)).
