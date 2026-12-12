@@ -16,7 +16,7 @@
 
 [30초 시작](#30초) · [무엇을 잡나](#무엇을-잡나) · [CI](#ci) · [실측 기록](docs/CALIBRATION.md) · [코퍼스 결과](docs/ACCURACY.md) · [Discussions](https://github.com/Love-Ash/archforge/discussions) · [English README](README.md)
 
-**AI 에이전트 / LLM:** [llms.txt](llms.txt)를 읽히거나, `pip install archforge==0.11.0` 후 `archforge skill --install` 이면 에이전트가 빌드-린트-수정 루프를 배웁니다.
+**AI 에이전트 / LLM:** [llms.txt](llms.txt)를 읽히거나, `pip install archforge==0.12.0` 후 `archforge skill --install` 이면 에이전트가 빌드-린트-수정 루프를 배웁니다.
 
 ![demo](docs/assets/showcase-ko.gif)
 
@@ -47,7 +47,7 @@
 ```
 
 ```bash
-pip install archforge==0.11.0
+pip install archforge==0.12.0
 archforge demo        # broken.pptx + fixed.pptx 를 만들어 눈앞에서 바로 린트
 ```
 
@@ -112,6 +112,24 @@ JSON 계약: **[docs/USAGE.md](docs/USAGE.md)** (영문). 레시피:
 [GitHub Actions](docs/recipes/github-actions.md).
 
 
+## 납품과 발표 전 검사
+
+제목과 본문이 겹쳐도 기본 검사에서는 경고만 나올 수 있습니다. 납품 전에
+`--delivery`를 붙이면 글자가 심하게 겹치거나 화면 밖으로 나간 경우,
+배경과 구별하기 어려운 글자가 있을 때 검사를 실패로 처리합니다.
+`rehearse`는 발표자 노트의 내용을 출력하지 않고 노트 누락과 전환 설정을 확인합니다.
+외부에 보낼 때는 `share-check`로 노트, 숨긴 슬라이드, 댓글, 포함된 개체와 외부 자료 연결이
+남아 있는 슬라이드 번호를 확인하세요.
+
+```sh
+archforge lint deck.pptx --delivery --json
+archforge scan decks/ --delivery --fail-incomplete --json
+archforge rehearse deck.pptx --require-notes --json
+archforge share-check deck.pptx --json
+```
+
+[차단 기준과 발표 검사 옵션](docs/USAGE.md#delivery-checks)
+
 ## CI
 
 GitHub Action(composite). 액션 태그를 고정하면 린터도 고정됩니다: 기본이 PyPI 최신이
@@ -126,7 +144,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: Love-Ash/archforge@v0.11.0
+      - uses: Love-Ash/archforge@v0.12.0
         with:
           files: |
             decks/
@@ -143,7 +161,7 @@ pre-commit:
 ```yaml
 repos:
   - repo: https://github.com/Love-Ash/archforge
-    rev: v0.11.0
+    rev: v0.12.0
     hooks:
       - id: archforge
         # args: [--profile, full]
@@ -186,6 +204,7 @@ repos:
 | [`W20`](docs/rules/W20.md) | 뒤에 그려진 것에 글자가 묻힘. 슬라이드 배경과 벡터 차트 내부까지 판정 |
 | [`W21`](docs/rules/W21.md) | 지배색 바로 옆에 거의 같은 색이 몇 번만 칠해짐: 색 오타의 형태 |
 | [`W22`](docs/rules/W22.md) | 가는 괘선에 관통당한 글자: 의도하지 않은 취소선 |
+| [`W23`](docs/rules/W23.md) | 본문이 슬라이드 하단의 구분선을 넘어 바닥글 영역까지 내려간 경우 |
 
 W1과 W8 사이에는 의도된 공백이 있습니다. 본문급도 아니고 좁은 프레임도 아닌 자리의
 5.0~9.0pt 텍스트는 판정하지 않습니다. 실덱 29개의 해당 구간 1,231개 런이 전부 저작권
@@ -198,8 +217,8 @@ W1과 W8 사이에는 의도된 공백이 있습니다. 본문급도 아니고 �
 | 프로파일 | 도는 것 | 용도 |
 |:---------|:--------|:-----|
 | `core` (기본) | 기계적 게이트: E1/E3/E4, W1/W5/W7/W8, W15~W18 | 어떤 덱이든, 스타일 정책 없음 |
-| `full` | 전부: E2 대시, W6 반복, W9~W14에 소크 중인 가시성 게이트 W19~W22까지 | 기계 생성 덱과 에이전트 루프 |
-| `editorial` | full에서 W6·W14와 소크 중인 W19~W22 제외 | 에디토리얼·포트폴리오 덱 |
+| `full` | 전부: E2 대시, W6 반복, W9~W14에 소크 중인 가시성 게이트 W19~W23까지 | 기계 생성 덱과 에이전트 루프 |
+| `editorial` | full에서 W6·W14와 소크 중인 W19~W23 제외 | 에디토리얼·포트폴리오 덱 |
 
 제외 규칙은 숨겨지는 게 아니라 실행 자체가 안 되며, 선택은 JSON summary에 기록됩니다.
 
@@ -219,7 +238,7 @@ flowchart LR
 커버리지는 한글 심층·CJK 인지 수준이고 다른 스크립트는 오탐하지 않으며, 타겟 렌더러는
 PowerPoint for Windows입니다.
 
-가시성 게이트(W19~W22)도 렌더 없이 XML의 색과 기하만 읽습니다. 글자 뒤에 실제로
+가시성 게이트(W19~W23)도 렌더 없이 XML의 색과 기하만 읽습니다. 글자 뒤에 실제로
 무엇이 그려지는지는 페인트 순서를 위에서부터 소진하며 판정하므로, 위에 얹힌 카드가
 먼저 자기 겹침을 가져가고 그다음에야 슬라이드 배경을 봅니다. svgBlip 벡터 그림으로
 들어간 차트는 내부를 열어 같은 기준으로 판정하고, 해석이 안 되는 채움은 추측하는
@@ -248,7 +267,7 @@ flowchart LR
 도형과 run 단위로 수정 지점을 특정하므로 고치는 쪽이 검색할 필요가 없습니다.
 
 Agent Skills 스킬팩(SKILL.md + YAML frontmatter 표준)이 이 루프와 코드별 수정 가이드를
-에이전트에게 가르칩니다. wheel에 동봉되므로 `pip install archforge==0.11.0` 후
+에이전트에게 가르칩니다. wheel에 동봉되므로 `pip install archforge==0.12.0` 후
 `archforge skill --install`이면 끝이고, 리포를 클론했다면 `skills/archforge-pptx-lint/`를
 그대로 써도 됩니다.
 
@@ -257,28 +276,16 @@ Agent Skills 스킬팩(SKILL.md + YAML frontmatter 표준)이 이 루프와 코�
 
 ## 무엇을 실행하고 보내고 받아오나
 
-이 저장소는 Claude Code 플러그인이기도 합니다. 플러그인이 더하는 것은 스킬
-`archforge-pptx-lint` 하나뿐이고 훅, 명령, 에이전트, MCP 서버는 없습니다. 네트워크에
-접속하는 것은 PyPI에서 린터를 설치할 때뿐입니다.
+디렉터리에서 받는 플러그인에는 `archforge-pptx-lint` 스킬 하나가 들어 있습니다.
+먼저 [설치 안내](docs/recipes/claude-code.md)에 따라 셸에서 Archforge 0.12.0을
+쓸 수 있게 준비하세요. CLI를 설치할 때 PyPI에서 패키지와 의존성을 받습니다.
+스킬은 프로그램을 자동으로 설치하지 않습니다.
 
-- 스킬의 설치 단계는 `pip install archforge==0.11.0`입니다. pip는 이 릴리스와
-  의존성(python-pptx 1.x, Pillow 10 이상), 그 의존성이 다시 쓰는 패키지(lxml,
-  XlsxWriter, typing-extensions) 가운데 아직 없는 것을 PyPI에서 받습니다. 의존성 버전은
-  설치하는 시점에 정해집니다. 시스템 파이썬이 설치를 막으면
-  (`externally-managed-environment`) `.venv`에 가상환경을 만들어 거기 설치하게 합니다.
-- Claude가 `.pptx`를 만들거나 고치거나 검토할 때마다 스킬은 그 파일에 `archforge` 명령을
-  실행하게 합니다. 린터는 그 파일을 실행 중인 컴퓨터에서 읽고, 네트워크 요청을 하지
-  않으며, 덱도 검사 결과도 어디로 보내지 않습니다. `--timeout`을 주면 같은 명령을 같은
-  컴퓨터의 자식 프로세스에서 다시 실행하는데, 그 자식도 네트워크 요청을 하지 않습니다.
-- 스킬은 덱을 끝냈다고 말하기 전에 렌더한 페이지를 보라고도 합니다. 플러그인에는 렌더러가
-  들어 있지 않고 설치하지도 않아서, 컴퓨터에 이미 렌더러가 있을 때만 Claude가 그것을 씁니다.
-- 린터는 옵션이나 하위 명령이 요구할 때만 파일을 만듭니다. SARIF·JUnit·HTML 보고서,
-  베이스라인, `archforge fix`의 수정본, `archforge demo`가 만드는 데모 덱 두 개
-  (`archforge-demo/`), `archforge skill --install`이 설치하는 스킬 파일(폴더를 지정하지
-  않으면 `.claude/skills/`)이 전부입니다. JSON은 표준 출력으로 나갑니다.
-- 플러그인을 쓰려면 파이썬 3.9 이상이 깔린 셸이 있어야 합니다. 셸이나 네트워크가 없는
-  환경이라면, 린터가 내지 않은 결과를 보고하지 말고 여기서는 린터를 돌릴 수 없다고
-  말하라고 스킬이 Claude에게 지시합니다.
+첫 검사에서는 `--no-config`로 주변 설정 파일을 무시합니다. 린터는 인터넷에
+접속하지 않고 실행 중인 컴퓨터에서 덱을 읽습니다. 스킬을 실행한 앱에는
+슬라이드 본문과 파일 경로, 도형 이름이 포함된 검사 결과가 전달될 수 있으니
+공유 전에 확인하세요. 렌더링한 슬라이드가 있다면 `--render`로 이미지 폴더를
+지정할 수 있습니다. 수정본은 새 파일에 저장하세요.
 
 저장소의 나머지 파일은 사용자가 직접 실행할 때만 돕니다. `web/`의 브라우저 페이지는
 cdn.jsdelivr.net에서 Pyodide와 그 릴리스에 딸린 라이브러리(lxml, Pillow,

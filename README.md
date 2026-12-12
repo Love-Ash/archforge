@@ -20,7 +20,7 @@ gated the same way; every other gate is script-independent.
 
 [Quickstart](#30-seconds) · [What it catches](#what-it-catches) · [CI](#ci) · [Calibration record](docs/CALIBRATION.md) · [Corpus results](docs/ACCURACY.md) · [Discussions](https://github.com/Love-Ash/archforge/discussions) · [한국어 README](README.ko.md)
 
-**AI agents / LLMs:** read [llms.txt](llms.txt), or `pip install archforge==0.11.0` then `archforge skill --install` to teach your agent the build-lint-fix loop.
+**AI agents / LLMs:** read [llms.txt](llms.txt), or `pip install archforge==0.12.0` then `archforge skill --install` to teach your agent the build-lint-fix loop.
 
 ![demo](docs/assets/showcase-en.gif)
 
@@ -51,7 +51,7 @@ the deck ships only when it is clean
 ```
 
 ```bash
-pip install archforge==0.11.0
+pip install archforge==0.12.0
 archforge demo        # builds broken.pptx + fixed.pptx and lints both, in front of you
 ```
 
@@ -120,6 +120,24 @@ file, and the JSON contract: **[docs/USAGE.md](docs/USAGE.md)**. Recipes:
 [GitHub Actions](docs/recipes/github-actions.md).
 
 
+## Before delivery
+
+A deck can pass an ordinary lint check with its title printed over the body.
+Use `--delivery` to make severe overlap, off-slide ink and near-invisible
+text fail the build. Other warnings remain advisory. For a presentation,
+`rehearse` checks speaker notes and transitions without printing the notes.
+Use `share-check` before external distribution to locate notes, hidden
+slides, comments, embedded objects and linked resources.
+
+```sh
+archforge lint deck.pptx --delivery --json
+archforge scan decks/ --delivery --fail-incomplete --json
+archforge rehearse deck.pptx --require-notes --json
+archforge share-check deck.pptx --json
+```
+
+[Delivery thresholds and rehearsal options](docs/USAGE.md#delivery-checks)
+
 ## CI
 
 GitHub Action (composite). Pinning the action tag pins the linter: by default it
@@ -136,7 +154,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: Love-Ash/archforge@v0.11.0
+      - uses: Love-Ash/archforge@v0.12.0
         with:
           files: |
             decks/
@@ -153,7 +171,7 @@ pre-commit:
 ```yaml
 repos:
   - repo: https://github.com/Love-Ash/archforge
-    rev: v0.11.0
+    rev: v0.12.0
     hooks:
       - id: archforge
         # args: [--profile, full]
@@ -196,6 +214,7 @@ the threshold came from.
 | [`W20`](docs/rules/W20.md) | Text buried on whatever is drawn behind it, down to the slide background and the inside of vector charts |
 | [`W21`](docs/rules/W21.md) | A stray color painted right beside a near-identical dominant one: a mistyped hex |
 | [`W22`](docs/rules/W22.md) | Text impaled on a hairline rule: an unintended strikethrough |
+| [`W23`](docs/rules/W23.md) | Body text that spills past the divider into the slide footer |
 
 Between W1 and W8 sits a deliberate gap: text at 5.0-9.0pt in a frame that is neither
 body-class nor narrow is not judged. Across 29 real decks, all 1,231 runs in that band
@@ -208,8 +227,8 @@ report of a real miss in that band is the most valuable fixture you can send.
 | Profile | Runs | Built for |
 |:--------|:-----|:----------|
 | `core` (default) | the mechanical gates: E1/E3/E4, W1/W5/W7/W8, W15-W18 | any deck, zero style policy |
-| `full` | everything: adds E2 dashes, W6 repetition, W9-W14, and the visibility gates W19-W22 while their thresholds soak | machine-generated decks and agent loops |
-| `editorial` | `full` minus W6/W14 and the soaking W19-W22 | editorial and portfolio decks |
+| `full` | everything: adds E2 dashes, W6 repetition, W9-W14, and the visibility gates W19-W23 while their thresholds soak | machine-generated decks and agent loops |
+| `editorial` | `full` minus W6/W14 and the soaking W19-W23 | editorial and portfolio decks |
 
 Excluded rules are not merely hidden, they are not executed, and every choice is
 recorded in the JSON summary, so nothing is silently bypassed.
@@ -230,7 +249,7 @@ output (`W18` / `summary.incomplete`), so `summary.pass` under `--fail-incomplet
 the honest gate. Font-coverage knowledge is Hangul-deep and CJK-aware; other scripts are
 never falsely flagged; the target renderer is PowerPoint for Windows.
 
-The visibility gates (W19-W22) read colors and geometry straight from the XML too.
+The visibility gates (W19-W23) read colors and geometry straight from the XML too.
 What actually sits behind a run is resolved in descending paint order, so an upper
 card claims its overlap before the page background is consulted; a chart carried as
 an svgBlip vector picture is opened and judged inside; anything undecodable abstains
@@ -270,31 +289,16 @@ composition and narrative still need eyes on renders.
 
 ## What it runs, sends, and fetches
 
-This repository is also a Claude Code plugin. The plugin adds one skill,
-`archforge-pptx-lint`, and nothing else: no hooks, commands, agents, or MCP servers.
-Its only network access is installing the linter from PyPI.
+The directory package contains one skill, `archforge-pptx-lint`. It needs a shell
+with Archforge 0.12.0 already installed. See [setup](docs/recipes/claude-code.md).
+Installing the CLI separately downloads the package and its dependencies from
+PyPI. The skill has no hooks, MCP servers or automatic installation steps.
 
-- The skill's install step is `pip install archforge==0.11.0`. pip fetches that release
-  from PyPI, plus whichever of its dependencies are missing: python-pptx 1.x, Pillow 10
-  or later, and their own (lxml, XlsxWriter, typing-extensions). Those dependency
-  versions resolve at install time. If the system Python refuses the install
-  (`externally-managed-environment`), the skill has Claude create a virtual environment
-  in `.venv` and install there.
-- Whenever Claude builds, edits, or reviews a `.pptx`, the skill has it run the
-  `archforge` command on that file. The linter reads the file on the machine where it
-  runs, makes no network requests, and sends your decks and its findings nowhere. With
-  `--timeout`, it re-runs the same command in a child process on the same machine, and
-  that child makes no network requests either.
-- The skill also asks Claude to look at the rendered pages before calling a deck done.
-  The plugin ships no renderer and installs none; Claude uses a renderer only if the
-  machine already has one.
-- The linter writes a file only when a flag or subcommand asks for one: a SARIF, JUnit,
-  or HTML report, a baseline, a fixed copy from `archforge fix`, the two demo decks from
-  `archforge demo` (in `archforge-demo/`), or this skill from `archforge skill --install`
-  (in `.claude/skills/` unless you name a folder). JSON goes to standard output.
-- The plugin needs a shell with Python 3.9 or later. Where Claude has no shell or no
-  network, the skill tells it to say the linter cannot run there rather than report
-  results the linter did not produce.
+The first pass runs locally with `--no-config`. The CLI makes no network
+requests. Its JSON output can contain slide text, file paths and shape names.
+The application running the skill can read that output. Review it before sharing.
+Use `--render` for existing slide images. The plugin does not install a renderer.
+If you request a fix, save the result under a new name.
 
 Everything else in the repository runs only when you start it yourself. The browser page
 in `web/` loads Pyodide and the libraries that Pyodide release ships (lxml, Pillow,

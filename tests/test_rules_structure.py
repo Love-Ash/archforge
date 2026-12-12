@@ -619,3 +619,77 @@ def test_w21_absent_from_core_profile(tmp_path):
     from archforge.rules import PROFILES
     assert "W21" in PROFILES["core"] and "W21" in PROFILES["editorial"]
     assert "W21" not in PROFILES["full"]
+
+
+def test_w23_footer_zone(tmp_path):
+    """The body can slip below the divider without touching the page number or the line."""
+    p = new_prs()
+    s = add_slide(p)
+    rect(s, 0.92, 7.0, 11.49, 0.02, "DBD8CC")
+    tb(s, 1, 7.0, 6, 0.35, "Conclusion", size=12.5)
+    tb(s, 11, 7.0, 1, 0.3, "01", size=8.5)
+
+    s = add_slide(p)
+    rect(s, 0.92, 7.0, 11.49, 0.02, "DBD8CC")
+    tb(s, 1, 6.4, 6, 0.35, "Above the divider", size=12.5)
+    tb(s, 11, 7.0, 1, 0.3, "02", size=10.5)
+
+    s = add_slide(p)
+    tb(s, 1, 6.70, 6, 0.35, "Decorative underline", size=12.5)
+    rect(s, 0.92, 6.90, 11.49, 0.02, "DBD8CC")
+
+    s = add_slide(p)
+    group = s.shapes.add_group_shape()
+    rule = rect(group, 0.92, 4.0, 11.49, 0.02, "DBD8CC")
+    tb(group, 11, 4.08, 1, 0.3, "04", size=8.5)
+    group.top = Inches(7.0)
+    tb(s, 1, 6.85, 6, 0.35, "Across the moved divider", size=12.5)
+
+    s = add_slide(p)
+    rect(s, 0.92, 6.42, 11.49, 0.02, "DBD8CC")
+    tb(s, 1, 6.60, 8, 0.35, "Spaced closing line", size=11.5)
+    tb(s, 11, 7.0, 1.5, 0.3, "05", size=9)
+
+    deck = save(p, tmp_path, "footer.pptx")
+    _, warns = lint_full(deck)
+    hits = [f for f in warns if f.code == "W23"]
+    assert [f.page for f in hits] == [1, 4], warns
+    assert not [f for f in warns if f.page == 1 and f.code in ("W15", "W22")]
+    assert hits[0].data()["below_in"] == pytest.approx(0.05 + 12.5 * 1.2 / 72)
+    assert hits[1].loc["related"]["shape_id"] == rule.shape_id
+    assert hits[1].loc["related"]["bbox"][1] == 7.0
+    for profile in ("core", "editorial"):
+        assert "W23" not in codes(jl.lint(deck, profile=profile)[1])
+
+
+def test_w23_cap_and_disclosure(tmp_path):
+    p = new_prs()
+    s = add_slide(p)
+    rect(s, 1, 7, 11, 0.02, "DBD8CC")
+    rect(s, 1, 7.04, 11, 0.02, "DBD8CC")
+    for i in range(3):
+        tb(s, 1 + 3 * i, 7, 2, 0.35, "Note %d" % i, size=12)
+    deck = save(p, tmp_path, "capped.pptx")
+    result = run_cli([deck, "--profile", "full", "--json", "--schema", "2"], lang="en")
+    doc = json.loads(result.stdout)
+    hits = [f for f in doc["findings"] if f["code"] == "W23"]
+    assert len(hits) == 2
+    assert hits[0]["data"]["render_confirmed"] is False
+    assert hits[0]["data"]["below_in"] == pytest.approx(0.25)
+    capped = [a for a in doc["abstentions"] if a["reason"] == "w23_capped"]
+    assert len(capped) == 1 and capped[0]["count"] == 1
+    assert capped[0]["affected_rules"] == ["W23"]
+
+
+def test_w23_divider_bounds(tmp_path):
+    p = new_prs()
+    p.slide_width = Inches(12)
+    for y, width, height in ((7, 6, 0.05), (7, 5.99, 0.05), (7, 6, 0.051), (6.375, 6, 0.05)):
+        s = add_slide(p)
+        rect(s, 1, y, width, height, "DBD8CC")
+        tb(s, 1, y, 4, 0.35, "Body", size=12)
+    s = add_slide(p)
+    s.shapes.add_picture(png(tmp_path, "strip.png"), Inches(1), Inches(7), Inches(8), Inches(0.02))
+    tb(s, 1, 7, 4, 0.35, "Picture strip", size=12)
+    _, warns = lint_full(save(p, tmp_path, "bounds.pptx"))
+    assert [f.page for f in warns if f.code == "W23"] == [1]

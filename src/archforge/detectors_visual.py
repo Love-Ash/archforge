@@ -239,6 +239,38 @@ def slide_layout_sig(slide, sw, sh, gw=6, gh=4):
     return sig, n
 
 
+_W7_INK_SEP = 0.06
+_W7_MIN_SAMPLES = 20
+_W7_TAIL = 0.15
+
+
+def _w7_background(px, width, height, x0, y0, x1, y1, lumas, ink):
+    """Prefer visible background inside the frame. A display-size glyph can fill it."""
+    background = [v for v in lumas if abs(v - ink) >= _W7_INK_SEP]
+    if len(background) >= max(_W7_MIN_SAMPLES, _W7_TAIL * len(lumas)):
+        return background
+
+    # Sample just outside the frame, keeping ink-colored pixels here: a matching
+    # surround is evidence that the text really does blend into the picture.
+    mx = max(12, (x1 - x0) // 6)
+    my = max(12, (y1 - y0) // 6)
+    left, top = max(0, x0 - mx), max(0, y0 - my)
+    right, bottom = min(width, x1 + mx), min(height, y1 + my)
+    sx = max(1, (right - left) // 32)
+    sy = max(1, (bottom - top) // 32)
+    ring = sorted(_luma(px[x, y]) for x in range(left, right, sx) for y in range(top, bottom, sy)
+                  if not (x0 <= x < x1 and y0 <= y < y1))
+    if len(background) >= _W7_MIN_SAMPLES:
+        # A narrow stripe alone cannot establish contrast when the picture
+        # matches the ink both inside and around the text frame.
+        if len(ring) >= _W7_MIN_SAMPLES:
+            distinct = sum(abs(v - ink) >= _W7_INK_SEP for v in ring)
+            if distinct < _W7_TAIL * len(ring):
+                return lumas
+        return background
+    return ring if len(ring) >= _W7_MIN_SAMPLES else lumas
+
+
 def contrast_check(slide, si, sw, sh, render_dir, warns, styler=None, thm_colors=None,
                    skipped=None):
     """Detects low-contrast text over an image (approximated from the rendered PNG). Only
@@ -277,7 +309,8 @@ def contrast_check(slide, si, sw, sh, render_dir, warns, styler=None, thm_colors
         if not over:
             continue
         rgbs = [_resolve_run_rgb(r, para, sp.text_frame, sp, slide, styler, thm_colors)
-                for para in sp.text_frame.paragraphs for r in para.runs if r.text.strip()]
+                for para in sp.text_frame.paragraphs
+                for r, _, _ in iter_inline_items(para) if r is not None and r.text.strip()]
         if any(c is _COLOR_UNKNOWN for c in rgbs):
             # An explicit color we cannot decode: judging with an inherited color instead
             # produced false positives (0.6.1). Abstain on this frame and surface it.
@@ -297,14 +330,11 @@ def contrast_check(slide, si, sw, sh, render_dir, warns, styler=None, thm_colors
         if not lumas:
             continue
         L_txt = _luma(txt_rgb)
-        # Background luma is taken from the quantile at the opposite extreme of the text
-        # color: this measures worst-case local contrast (WCAG is based on the worst case)
-        # and avoids mean contamination from mixed-in text ink (dark 15th percentile for light
-        # text, light 85th percentile for dark text).
+        lumas = _w7_background(px, PW, PH, x0, y0, x1, y1, lumas, L_txt)
         if L_txt >= 0.5:
-            L_bg = lumas[int(len(lumas) * 0.15)]
+            L_bg = lumas[int(len(lumas) * _W7_TAIL)]
         else:
-            L_bg = lumas[min(len(lumas) - 1, int(len(lumas) * 0.85))]
+            L_bg = lumas[min(len(lumas) - 1, int(len(lumas) * (1 - _W7_TAIL)))]
         hi = max(L_bg, L_txt); lo = min(L_bg, L_txt)
         ratio = (hi + 0.05) / (lo + 0.05)
         if ratio < 2.5:

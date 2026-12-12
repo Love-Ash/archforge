@@ -70,6 +70,9 @@
             "e2_no_exemptions"
           ],
           "properties": {
+            "delivery": {
+              "type": "boolean"
+            },
             "fail_on_warning": {
               "type": "boolean"
             },
@@ -276,7 +279,14 @@
           "type": "boolean"
         },
         "policy": {
-          "type": "object"
+          "type": "object",
+          "properties": {
+            "delivery": {"type": "boolean"}
+          }
+        },
+        "delivery_blockers": {
+          "type": "integer",
+          "minimum": 0
         },
         "profile": {
           "type": "string"

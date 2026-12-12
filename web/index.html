@@ -59,7 +59,14 @@
     position:absolute; width:1px; height:1px; margin:-1px; padding:0;
     overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; border:0;
   }
-  #drop:focus-within { box-shadow:0 0 0 4px rgba(0,113,227,.22); }
+  #drop:focus-within, :focus-visible { outline:3px solid var(--link); outline-offset:4px; }
+  .policy { width:min(100%,720px); margin:12px auto 0; }
+  .policy label { display:inline-flex; align-items:center; gap:9px; min-height:44px;
+                  font-weight:600; cursor:pointer; }
+  .policy input { width:18px; height:18px; margin:0; accent-color:var(--accent); }
+  .policy p { margin:0 0 0 27px; font-size:13px; line-height:20px; color:var(--subdued); }
+  #download { display:inline-flex; align-items:center; min-height:44px; margin-top:4px;
+              color:var(--link); font-size:14px; font-weight:600; }
   .pick {
     display:inline-flex; align-items:center; height:44px; padding:0 22px;
     background:var(--accent); color:#fff; border-radius:22px;
@@ -77,7 +84,7 @@
   #drop.hot .idle { display:none; }
   #drop.hot .ondrag { display:block; }
 
-  #drop.busy { cursor:progress; pointer-events:none; }
+  #drop.busy { cursor:progress; }
   #drop.busy .idle, #drop.busy .ondrag { display:none; }
   #drop .busybox { display:none; }
   #drop.busy .busybox { display:block; }
@@ -178,7 +185,7 @@
   </div>
 
   <label id="drop">
-    <input type="file" id="file" accept=".pptx">
+    <input type="file" id="file" accept=".pptx" aria-label="검사할 PPTX 파일 선택">
     <span class="idle">
       <span class="pick">PPTX 파일 선택</span>
       <span class="drag-hint" style="display:block">또는 이곳에 끌어 놓으세요</span>
@@ -196,6 +203,10 @@
     </span>
   </label>
 
+  <div class="policy">
+    <label><input type="checkbox" id="delivery" aria-describedby="policy-note">납품 전 검사</label>
+    <p id="policy-note">글자가 심하게 겹치거나 내용이 화면을 벗어난 경우, 글자와 배경의 대비가 매우 낮은 경우를 오류로 처리합니다. 설정을 바꾸면 선택한 파일을 다시 검사합니다.</p>
+  </div>
   <div id="status" role="status" aria-live="polite" aria-atomic="true"></div>
   <div id="result"></div>
 
@@ -210,15 +221,27 @@
 </div>
 
 <script type="text/plain" id="pycode">
-import base64, json
-open("/tmp/deck.pptx", "wb").write(base64.b64decode(deck_b64))
-from archforge.lint import lint
+import argparse
+import json
+from archforge.cli import _add_common_flags, _lint_one
 from archforge.reporters import build_json_doc
-errors, warns = lint("/tmp/deck.pptx", profile="full")
-summary = {"error_count": len(errors), "warning_count": len(warns),
-           "pass": not errors, "incomplete": any(f.code == "W18" for f in warns)}
-doc = build_json_doc("deck.pptx", errors, warns, None, summary)
-json.dumps(doc, ensure_ascii=False)
+
+def web_report(path, name, delivery):
+    parser = argparse.ArgumentParser(prog="archforge")
+    _add_common_flags(parser)
+    parser.set_defaults(render=None, write_baseline=None)
+    flags = ["--lang", "ko", "--no-config", "--profile", "full", "--json", "--schema", "2"]
+    if delivery:
+        flags.append("--delivery")
+    result = _lint_one(path, parser.parse_args(flags))
+    doc = build_json_doc(path, result["errors"], result["warns"], result["ghost"],
+                         result["summary"], schema=result["schema"],
+                         capabilities=result["capabilities"], abstentions=result["abstentions"],
+                         invocation=result["invocation"], rules_split=result["rules_split"])
+    doc["file"] = name
+    return json.dumps(doc, ensure_ascii=False)
+
+web_report(deck_path, deck_name, delivery_enabled)
 </script>
 
 <script src="https://cdn.jsdelivr.net/pyodide/v0.26.4/full/pyodide.js"
@@ -226,12 +249,16 @@ json.dumps(doc, ensure_ascii=False)
         crossorigin="anonymous"></script>
 <script>
 "use strict";
-var ARCHFORGE_VERSION = "0.11.0";   // pinned: the verdict states which engine judged the deck
+var ARCHFORGE_VERSION = "0.12.0";   // pinned: the verdict states which engine judged the deck
 var PYTHON_PPTX_VERSION = "1.0.2";  // pinned too: the engine reads every deck through this parser
 var pyReady = null;
 
 var drop = document.getElementById("drop");
 var statusEl = document.getElementById("status");
+var delivery = document.getElementById("delivery");
+var selectedFile = null;
+var requestId = 0;
+var reportUrl = null;
 
 function setBusy(title, sub) {
   drop.classList.add("busy");
@@ -251,16 +278,11 @@ function setIdle(err) {
   drop.classList.toggle("err", !!err);
   drop.removeAttribute("aria-busy");
 }
-function status(msg) { statusEl.textContent = msg || ""; }
+function setStatus(msg) { statusEl.textContent = msg || ""; }
 
 async function buildEngine() {
-  setBusy("검사 엔진을 준비하고 있습니다.",
-          "이 페이지에서 처음 실행할 때는 15–20초 걸릴 수 있습니다.");
-  status("실행 환경을 불러오는 중");
   var py = await loadPyodide();
-  status("분석 모듈을 불러오는 중");
   await py.loadPackage(["micropip", "lxml", "pillow"]);
-  status("검사 규칙을 불러오는 중");
   var mp = py.pyimport("micropip");
   try {
     await mp.install(["python-pptx==" + PYTHON_PPTX_VERSION, "archforge==" + ARCHFORGE_VERSION]);
@@ -294,31 +316,33 @@ function verdictCard(doc, name) {
   var kind, title, sub;
   if (s.error_count > 0) {
     kind = "err"; title = "수정이 필요합니다";
-    sub = "오류 " + s.error_count + "건 · 경고 " + s.warning_count + "건";
+    sub = "오류 " + s.error_count + "건, 경고 " + s.warn_count + "건";
+    if (s.incomplete) { sub += ". 확인하지 못한 항목이 있습니다."; }
   } else if (s.incomplete) {
     kind = "warn"; title = "일부 항목을 확인하지 못했습니다";
-    sub = "확인 필요 · 경고 " + s.warning_count + "건";
+    sub = "경고 " + s.warn_count + "건";
   } else {
     kind = "ok"; title = "차단 결함이 없습니다";
-    sub = s.warning_count > 0 ? "경고 " + s.warning_count + "건" : "";
+    sub = s.warn_count > 0 ? "경고 " + s.warn_count + "건" : "";
   }
   return "<div class='card'><div><h2 class='verdict-title' id='verdict' tabindex='-1'>" +
     "<span class='dot " + kind + "'></span>" + title + "</h2>" +
     (sub ? "<p class='verdict-sub'>" + sub + "</p>" : "") + "</div>" +
     "<div class='meta'><div class='fname'>" + esc(name) + "</div>" +
-    "<div class='ver'>archforge " + ARCHFORGE_VERSION + "</div></div></div>";
+    "<div class='ver'>" + (s.policy.delivery ? "납품 전 검사" : "기본 검사") +
+    " · archforge " + esc(doc.tool.version) + "</div></div></div>";
 }
 
 function render(doc, name) {
-  var findings = doc.errors.map(function (f) { f.sev = "err"; f.sevKo = "오류"; return f; })
-    .concat(doc.warnings.map(function (f) { f.sev = "warn"; f.sevKo = "경고"; return f; }));
-  var html = verdictCard(doc, name);
+  var findings = doc.findings;
+  var html = verdictCard(doc, name) + "<a id='download'>검사 결과 저장 (JSON)</a>";
   html += "<div class='findings-head'><h2>발견 항목</h2>" +
     "<a href='https://github.com/Love-Ash/archforge/tree/main/docs/rules'>코드 설명과 수정 방법</a></div>";
   if (findings.length) {
     var rows = findings.map(function (f) {
-      return "<tr><td class='t-code'><span class='dot " + f.sev + "'></span>" +
-        "<span class='sr'>" + f.sevKo + " </span>" + esc(f.code) + "</td>" +
+      var isError = f.severity === "error";
+      return "<tr><td class='t-code'><span class='dot " + (isError ? "err" : "warn") + "'></span>" +
+        (isError ? "오류 " : "경고 ") + esc(f.code) + "</td>" +
         "<td class='t-page'>" + (Number(f.page) > 0 ? Number(f.page) + "쪽" : "전체") + "</td>" +
         "<td class='t-msg'>" + esc(f.message) + "</td>" +
         "<td class='t-det'>" + (f.detail ? esc(f.detail) : "-") + "</td></tr>";
@@ -331,46 +355,69 @@ function render(doc, name) {
     html += "<p class='empty'>발견된 항목이 없습니다.</p>";
   }
   document.getElementById("result").innerHTML = html;
+  var link = document.getElementById("download");
+  reportUrl = URL.createObjectURL(new Blob([JSON.stringify(doc, null, 2)], {type:"application/json"}));
+  link.href = reportUrl;
+  link.download = name.replace(/\.pptx$/i, ".archforge.json");
   var v = document.getElementById("verdict");
   if (v) { v.focus(); }
 }
 
 async function lintFile(file) {
   if (!file) { return; }
-  if (!/\.pptx$/i.test(file.name)) { setIdle(true); status("PPTX 파일만 검사할 수 있습니다."); return; }
+  var id = ++requestId;
+  if (reportUrl) { URL.revokeObjectURL(reportUrl); reportUrl = null; }
   document.getElementById("result").innerHTML = "";
+  if (!/\.pptx$/i.test(file.name)) {
+    selectedFile = null;
+    setIdle(true);
+    setStatus("PPTX 파일만 검사할 수 있습니다.");
+    return;
+  }
+  selectedFile = file;
+  setBusy("검사 엔진을 준비하고 있습니다.", file.name);
+  setStatus("검사 엔진을 준비하고 있습니다.");
   var py;
   try {
     py = await loadEngine();
   } catch (e) {
+    if (id !== requestId) { return; }
     setIdle(true);
-    status("검사 엔진을 불러오지 못했습니다.\n잠시 후 파일을 다시 선택하면 처음부터 재시도합니다.");
+    setStatus("검사 엔진을 불러오지 못했습니다.\n잠시 후 파일을 다시 선택하면 처음부터 재시도합니다.");
     console.error(e);
     return;
   }
+  if (id !== requestId) { return; }
   try {
     setBusy("‘" + file.name + "’ 검사 중…", "");
-    status("‘" + file.name + "’ 검사 중…");
+    setStatus("‘" + file.name + "’ 검사 중…");
     var buf = new Uint8Array(await file.arrayBuffer());
-    var b64 = "";
-    for (var i = 0; i < buf.length; i += 0x8000) {
-      b64 += String.fromCharCode.apply(null, buf.subarray(i, i + 0x8000));
-    }
-    py.globals.set("deck_b64", btoa(b64));
-    var res = await py.runPythonAsync(document.getElementById("pycode").textContent);
+    if (id !== requestId) { return; }
+    var path = "/tmp/deck.pptx";
+    py.FS.writeFile(path, buf);
+    py.globals.set("deck_path", path);
+    py.globals.set("deck_name", file.name);
+    py.globals.set("delivery_enabled", delivery.checked);
+    var res = py.runPython(document.getElementById("pycode").textContent);
     var doc = JSON.parse(res);
     setDone(file.name);
-    status("검사가 끝났습니다. 오류 " + doc.summary.error_count + "건, 경고 " +
-           doc.summary.warning_count + "건.");
+    setStatus("검사가 끝났습니다. 오류 " + doc.summary.error_count + "건, 경고 " +
+              doc.summary.warn_count + "건.");
     render(doc, file.name);
   } catch (e) {
+    if (id !== requestId) { return; }
     setIdle(true);
-    status("검사를 완료하지 못했습니다.\n파일이 손상됐거나 올바른 PPTX가 아닐 수 있습니다.");
+    setStatus("검사를 완료하지 못했습니다.\n파일이 손상됐거나 올바른 PPTX가 아닐 수 있습니다.");
     console.error(e);
   }
 }
 
-document.getElementById("file").addEventListener("change", function (e) { lintFile(e.target.files[0]); });
+document.getElementById("file").addEventListener("change", function (e) {
+  var file = e.target.files[0];
+  e.target.value = "";
+  lintFile(file);
+});
+delivery.addEventListener("change", function () { lintFile(selectedFile); });
 ["dragover", "dragenter"].forEach(function (t) {
   drop.addEventListener(t, function (e) { e.preventDefault(); if (!drop.classList.contains("busy")) drop.classList.add("hot"); });
 });
@@ -378,7 +425,7 @@ document.getElementById("file").addEventListener("change", function (e) { lintFi
   drop.addEventListener(t, function (e) { e.preventDefault(); drop.classList.remove("hot"); });
 });
 drop.addEventListener("drop", function (e) {
-  if (!drop.classList.contains("busy")) lintFile(e.dataTransfer.files[0]);
+  lintFile(e.dataTransfer.files[0]);
 });
 </script>
 </body>

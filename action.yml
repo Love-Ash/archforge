@@ -59,7 +59,7 @@ inputs:
     required: false
     default: 'action'
   version:
-    description: 'Exact PyPI version to install when source is "pypi", e.g. 0.11.0 (required then).'
+    description: 'Exact PyPI version to install when source is "pypi", e.g. 0.12.0 (required then).'
     required: false
     default: ''
   extra-args:
@@ -130,9 +130,9 @@ runs:
           pypi)
             # An unpinned or wildcard install would lint with whatever PyPI serves today,
             # so a release could change verdicts under a pinned workflow. Fail instead
-            # (fail-safe): only a plain release number such as 0.11.0 or 1.0.0rc1 passes.
+            # (fail-safe): only a plain release number such as 0.12.0 or 1.0.0rc1 passes.
             if ! [[ "$AF_VERSION" =~ ^[0-9]+(\.[0-9]+)*((a|b|rc)[0-9]+)?(\.post[0-9]+)?(\.dev[0-9]+)?$ ]]; then
-              echo "archforge action: source 'pypi' needs an exact 'version' input such as 0.11.0, got '$AF_VERSION'" >&2
+              echo "archforge action: source 'pypi' needs an exact 'version' input such as 0.12.0, got '$AF_VERSION'" >&2
               exit 2
             fi
             python3 -m pip install --disable-pip-version-check "archforge==$AF_VERSION" ;;

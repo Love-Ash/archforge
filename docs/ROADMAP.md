@@ -58,20 +58,13 @@ and none of the three is closed by writing code.
 (b) independently verifiable accuracy (corpus growth beyond author-written fixtures),
 and (c) real outside adoption. Adding a W19 does not move any of these.
 
-## Rule candidates (not 1.0 blockers)
+## Rule changes in 0.12.0
 
-Tracked here so they are not lost. Per the note above, none of these gate a release.
+[W23](rules/W23.md) checks for body text spilling into the footer. The detector
+uses slide coordinates for grouped dividers. [W7](rules/W7.md) samples the area
+around large lettering when the letters obscure the background.
 
-- Footer-zone rule, parked on the `w19-footer-zone` branch (2026-08-02). The engine
-  wiring and a contrast ink-contamination guard were written against a live deck and
-  then parked rather than shipped: no fixtures, no rule page in any inventory,
-  unrecorded thresholds, and a coordinate bug where `_footer_rules_y` reads
-  pre-transform local coordinates and compares them against absolute glyph boxes.
-  `W19_CONTINUATION.md` on that branch carries the blocking work. It needs a new rule
-  ID before it can ship: W19 was reused in 0.10.0 for the solid-fill contrast gate, so
-  the parked branch and main now disagree about what W19 names.
-
-W14-EN used to sit in this list and no longer does, because it shipped in 0.9.0. An
+W14-EN shipped in 0.9.0. An
 English title counts as a claim when it carries a finite verb from a measured allowlist
 or a number with a unit; bare noun phrases do not; structural titles are excluded from
 the eligibility pool in both languages; and the majority gate and profile behaviour are

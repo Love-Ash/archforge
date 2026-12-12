@@ -32,6 +32,7 @@ RULES = {
     "W20": ("warning", "render",    "w20"),
     "W21": ("warning", "render",    "w21"),
     "W22": ("warning", "geometry",  "w22"),
+    "W23": ("warning", "geometry",  "w23"),
 }
 
 ALL_CODES = frozenset(RULES)
@@ -63,6 +64,7 @@ TITLES = {
     "W20": "Low text contrast on an underlying filled shape",
     "W21": "A rare color painted beside a dominant near-identical one",
     "W22": "Text crossed by a hairline rule",
+    "W23": "Body text intruding into the footer",
 }
 
 # Profile = engine execution policy (since 0.3.1, excluded rules simply do not run).
@@ -75,8 +77,8 @@ PROFILES = {
     # private set (7 firings, all defensible: two same-color ghost placeholders, five
     # white-on-bright-green watermarks; everything >= 2.3 was intentional design).
     "core": frozenset({"E2", "W6", "W9", "W10", "W11", "W12", "W13", "W14", "W19",
-                       "W20", "W21", "W22"}),
-    "editorial": frozenset({"W6", "W14", "W19", "W20", "W21", "W22"}),
+                       "W20", "W21", "W22", "W23"}),
+    "editorial": frozenset({"W6", "W14", "W19", "W20", "W21", "W22", "W23"}),
 }
 
 DEFAULT_PROFILE = "core"
@@ -128,15 +130,16 @@ _CAPABILITY_OF_RULE = {
     "W1": "typography", "W5": "typography", "W8": "typography",
     "E2": "typography",
     "W15": "geometry", "W16": "geometry", "W17": "geometry", "W22": "geometry",
+    "W23": "geometry",
     "W6": "structure", "W10": "structure", "W12": "structure",
     "W9": "structure", "W11": "structure", "W13": "structure", "W14": "structure",
     "W7": "render", "W19": "render", "W20": "render", "W21": "render",
 }
 
 _REASON_AFFECTED = {
-    "vertical_text": ["W15", "W16", "W17"],
-    "complex_script": ["W15", "W16", "W17"],
-    "glyph_boxes": ["W15", "W16", "W17"],
+    "vertical_text": ["W15", "W16", "W17", "W22", "W23"],
+    "complex_script": ["W15", "W16", "W17", "W22", "W23"],
+    "glyph_boxes": ["W15", "W16", "W17", "W22", "W23"],
     "pic_boxes": ["W16", "W17"],
     "w15": ["W15"],
     "w15_capped": ["W15"],
@@ -164,6 +167,8 @@ _REASON_AFFECTED = {
     "w21": ["W21"],
     "w22": ["W22"],
     "w22_capped": ["W22"],
+    "w23": ["W23"],
+    "w23_capped": ["W23"],
     "w9": ["W9"],
     "w6_sig": ["W6"],
     "w6": ["W6"],

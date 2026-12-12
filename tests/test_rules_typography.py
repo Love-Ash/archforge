@@ -522,6 +522,40 @@ def test_field_only_complex_script_marks_incomplete(tmp_path):
     _e, warns = lint_full(save(p, tmp_path, "rtl_fld.pptx"))
     assert "W18" in codes(warns), codes(warns)
 
+def test_w1_source_notes(tmp_path):
+    p = new_prs()
+    citation = "Quarterly sample survey of regional household spending, 2025"
+    for label in ("출처:", "자료：", "Source:", "SOURCES :"):
+        s = add_slide(p)
+        tb(s, 1, 5.625, 10, 0.30, label + " " + citation, size=8.5, ea="Wanted Sans")
+    s = add_slide(p)
+    group = s.shapes.add_group_shape()
+    tb(group, 1, 2, 10, 0.25, "Source: " + citation, size=8.5)
+    group.top = Inches(6.5)
+    s = add_slide(p)
+    tb(s, 1, 6.5, 10, 0.25, "Source: " + citation, size=4)
+    errors, warns = jl.lint(save(p, tmp_path, "source-notes.pptx"))
+    assert not _by(warns, "W1")
+    assert [f.page for f in _by(errors, "E3")] == [6]
+
+
+def test_w1_keeps_body_and_table_warnings(tmp_path):
+    p = new_prs()
+    text = "Source: Quarterly sample survey of regional household spending, 2025"
+    for y, h, label in ((2, 0.25, text), (6.5, 0.31, text), (6.5, 0.25, text[8:])):
+        tb(add_slide(p), 1, y, 10, h, label, size=8.5)
+    box = tb(add_slide(p), 1, 6.5, 10, 0.25, text, size=8.5)
+    box.text_frame.add_paragraph().text = "Another paragraph"
+    box = tb(add_slide(p), 1, 6.5, 10, 0.25, text, size=8.5)
+    box.text_frame.paragraphs[0].add_line_break()
+    s = add_slide(p)
+    table = s.shapes.add_table(1, 1, Inches(1), Inches(6.5), Inches(10), Inches(0.25)).table
+    run = table.cell(0, 0).text_frame.paragraphs[0].add_run()
+    run.text, run.font.size = text, Pt(8.5)
+    _, warns = jl.lint(save(p, tmp_path, "body-and-table.pptx"))
+    assert [f.page for f in _by(warns, "W1")] == [1, 2, 3, 4, 5, 6]
+
+
 def test_malformed_autofit_marks_incomplete(tmp_path):
     """0.8.x exception audit: a garbled normAutofit fontScale must not silently read as
     scale 1.0 (hiding a real shrink from E3); the span aborts into W18 instead."""

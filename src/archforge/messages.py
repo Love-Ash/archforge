@@ -125,6 +125,10 @@ MESSAGES = {
         "ko": "글자가 가는 괘선을 관통하고 있습니다(글자 폭의 %.0f%%). 의도한 취소선이 아니라면 글자나 선을 옮겨 주세요",
         "en": "Text is impaled on a hairline rule (%.0f%% of the run crossed); move the text or the rule unless a strikethrough was intended",
     },
+    "w23": {
+        "ko": "본문이 바닥글 구분선 아래로 약 %.2f인치 내려갔습니다. 슬라이드에서 위치를 확인하세요",
+        "en": "Body text extends an estimated %.2fin below the footer divider. Check the rendered slide",
+    },
     "w21": {
         "ko": "#%s를 %d번만 쓰는데 거의 같은 #%s가 %d번 쓰였습니다. 색을 잘못 입력한 자리로 보이니 많이 쓰는 쪽으로 맞춰 주세요",
         "en": "#%s is painted just %d times next to a near-identical #%s painted %d times (likely a mistyped color: unify on the dominant one)",
@@ -204,6 +208,18 @@ MESSAGES = {
         "ko": "archforge: W18은 검사 불완전성 신호라 --skip 으로 억제할 수 없습니다",
         "en": "archforge: W18 signals incomplete checking and cannot be suppressed with --skip",
     },
+    "err_delivery_profile": {
+        "ko": "archforge: --delivery에는 W19와 W20을 검사하는 --profile full이 필요합니다.",
+        "en": "archforge: --delivery requires --profile full to check W19 and W20.",
+    },
+    "err_delivery_baseline": {
+        "ko": "archforge: --delivery는 기존 위반을 제외하거나 기록하는 baseline 옵션과 함께 쓸 수 없습니다.",
+        "en": "archforge: --delivery cannot be combined with a baseline or --write-baseline.",
+    },
+    "err_delivery_rules": {
+        "ko": "archforge: --delivery로 검사할 때는 %s 규칙을 건너뛰거나 심각도를 변경할 수 없습니다.",
+        "en": "archforge: --delivery cannot skip or override the severity of %s.",
+    },
     "skill_installed": {
         "ko": "archforge: 스킬 설치 완료 -> %s",
         "en": "archforge: skill installed -> %s",
@@ -220,11 +236,12 @@ MESSAGES = {
     "prog_desc": {
         "ko": "빌드된 .pptx를 배포 전에 기계로 검사하는 한글 특화 품질 린터\n"
               "서브커맨드: scan = 다중 파일/디렉터리, fix = 안전한 결함 자동 수정, "
-              "demo = 첫 실행 투어, rules = 규칙 목록, explain = 규칙 하나 설명, "
+              "share-check = 외부 공유 전 점검, rehearse = 발표자 노트와 전환 검사, demo = 첫 실행 투어, rules = 규칙 목록, explain = 규칙 하나 설명, "
               "baseline = 기존 위반 수용 파일 관리, skill = 에이전트 스킬팩",
         "en": "Preflight quality linter for built .pptx files, deep CJK font coverage\n"
               "subcommands: scan = many files/dirs, fix = auto-correct the safe defects, "
-              "demo = first-run tour, rules = list the rules, explain = describe one rule, "
+              "share-check = content review, rehearse = speaker notes and transitions, demo = first-run tour, "
+              "rules = list the rules, explain = describe one rule, "
               "baseline = manage the accepted-violation file, skill = agent skill pack",
     },
     "help_hard_min": {"ko": "E3 판독 불가 하한(pt, 기본 5.0)", "en": "E3 unreadable hard floor in pt (default 5.0)"},
@@ -339,6 +356,11 @@ MESSAGES = {
         "ko": "WARN이 하나라도 있으면 exit 1 (권고를 차단으로 승격)",
         "en": "exit 1 if any WARN is present (promotes advisories to blockers)",
     },
+    "help_delivery": {
+        "ko": "full 프로필에서 W15 겹침 60%% 이상(의도한 레이어 제외), W16 화면 이탈, W19와 W20의 저대비 경고를 오류로 처리",
+        "en": "use full and treat W15 overlaps of 60%% or more (except named layers), W16 overflow, "
+              "and W19/W20 low contrast findings as errors",
+    },
     "help_fail_incomplete": {
         "ko": "검사 불완전(W18/summary.incomplete)이면 exit 1. CI 게이트에 권장",
         "en": "exit 1 when checking was incomplete (W18/summary.incomplete). Recommended for CI gates",
@@ -446,6 +468,7 @@ MESSAGES = {
     "fix_w20": {"ko": "글자를 도형 밖으로 옮기거나 글자·도형 색을 바꿔 대비를 2:1 이상으로", "en": "Move the text off the shape, or change either color to reach at least 2:1"},
     "fix_w21": {"ko": "빗나간 색을 바로 옆 지배색으로 통일하세요. 둘 다 의도한 색이면 색 거리를 벌리세요", "en": "Unify the stray color with the dominant one beside it; if both are intentional, move them further apart"},
     "fix_w22": {"ko": "글자를 선 밖으로 옮기거나, 괘선을 글자 앞에서 끝내세요", "en": "Move the text off the rule, or end the rule before it reaches the text"},
+    "fix_w23": {"ko": "본문을 구분선 위로 옮기거나 앞 문단의 간격을 줄이세요", "en": "Move the text above the footer divider or reduce the preceding paragraph spacing"},
     "fix_w18": {"ko": "검사 못 한 구간이 있습니다. stderr에서 원인을 보고 원본을 고친 뒤 재린트하세요. CI는 --fail-incomplete 권장", "en": "Part of the deck went unchecked; see stderr for why, fix the malformed source, re-lint. Use --fail-incomplete in CI"},
     "subcmd_conflict": {
         "ko": "archforge: 참고: 현재 폴더에 %r 파일이 있지만 서브커맨드를 실행합니다. 그 파일을 린트하려면 `archforge ./%s`",

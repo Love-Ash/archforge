@@ -1,22 +1,28 @@
-# Recipe: archforge in a Claude Code deck workflow
+# Check PowerPoint decks in Claude Code
 
-The skill pack teaches Claude Code the whole build-lint-fix loop in one command:
+Install the CLI in the environment where the skill will run. Use a virtual
+environment if your system manages Python. Activate it before starting your session.
 
-```bash
-pip install archforge==0.11.0
-archforge skill --install        # installs into ./.claude/skills
+```sh
+python -m pip install archforge==0.12.0
+archforge --version
 ```
 
-From then on, any session that builds or edits a `.pptx` knows to run
+If you have the directory plugin, its skill is already available. For a
+standalone project without the plugin, run `archforge skill --install` from
+the project root. This copies the bundled skill to `.claude/skills/`.
 
-```bash
-archforge deck.pptx --profile full --fail-incomplete --json
+Ask for a read-only preflight on a specific file. To reproduce the check in
+a terminal, run
+
+```sh
+archforge lint deck.pptx --no-config --profile full --fail-incomplete --json
 ```
 
-after every build, key on `summary.pass`, and use each finding's `location` payload
-(shape id, bbox, paragraph/run) as the auto-fix target instead of searching by text.
-For the three mechanically safe rules, let the deterministic fixer do it instead of
-the model: `archforge fix deck.pptx -o deck.pptx.fixed && archforge deck.pptx.fixed`.
+For E1, E2 and E4, you can request a corrected copy. Use a fresh output name
+and check the result. Layout warnings still need a visual review.
 
-Tip: add `--html report.html` in the loop and open it when the model claims the deck
-is clean; the wireframe shows exactly where anything remaining sits.
+```sh
+archforge fix deck.pptx -o fixed.pptx
+archforge lint fixed.pptx --no-config --profile full --fail-incomplete --json
+```

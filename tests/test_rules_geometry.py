@@ -325,3 +325,34 @@ def test_w22_text_crossed_by_rule(tmp_path):
     doc2 = json.loads(run_cli([deck2, "--profile", "full", "--json", "--schema", "2"],
                               lang="en").stdout)
     assert not [f for f in doc2["findings"] if f["code"] == "W22"], doc2["findings"]
+
+
+def test_w7_ink_dominated_frames(tmp_path):
+    """A large numeral can fill the frame's contrast sample with its own ink."""
+    from PIL import Image
+
+    p = new_prs()
+    dark = (14, 16, 22)
+    amber = (230, 169, 78)
+    gray = (200, 200, 200)
+    picture = png(tmp_path, "background.png")
+    # At 60 pixels per inch the text frame spans (180, 120) to (420, 300).
+    for page, (outside, inside, ink_width) in enumerate((
+            (dark, dark, 220),    # a narrow strip of visible background remains
+            (dark, dark, 240),    # all ink: sample the surrounding dark picture
+            (dark, gray, 220),    # low contrast inside, despite the dark surround
+            (amber, amber, 240),  # even the surrounding picture matches the ink
+    ), 1):
+        s = add_slide(p)
+        s.shapes.add_picture(picture, 0, 0, p.slide_width, p.slide_height)
+        tb(s, 3, 2, 4, 3, "01", size=210, color="E6A94E")
+        render = Image.new("RGB", (800, 450), outside)
+        render.paste(inside, (180, 120, 420, 300))
+        render.paste(amber, (180, 120, 180 + ink_width, 300))
+        render.save(tmp_path / ("p%02d.png" % page))
+
+    deck = save(p, tmp_path, "ink.pptx")
+    _errors, warns = lint_full(deck, render_dir=str(tmp_path))
+    # W20 abstains on pictures. W7 has a render and must check every frame.
+    assert not any("w7" in detail for _, _, detail in by_code(warns, "W18")), warns
+    assert [si for si, _, _ in by_code(warns, "W7")] == [3, 4]

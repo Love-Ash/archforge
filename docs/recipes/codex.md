@@ -1,20 +1,20 @@
 # Recipe: archforge in a Codex / agent pipeline
 
-Agents cannot see their own renders; give them the gate as a tool.
+Install the CLI in the environment where the skill runs.
 
 ```bash
-pip install archforge==0.11.0
+pip install archforge==0.12.0
 ```
 
 System-prompt contract (works for any agent framework, including MCP-wrapped shells):
 
 ```
 After building or editing a .pptx, run:
-  archforge <file> --profile full --fail-incomplete --json
+  archforge lint <file> --no-config --profile full --fail-incomplete --json
 Parse the JSON. Ship only when summary.pass is true. For each finding, use
 location.shape_id / location.bbox / location.paragraph / location.run to target the
 fix. E1/E2/E4 may be fixed deterministically first:
-  archforge fix <file> -o <file>
+  archforge fix <file> -o <new-file.pptx>
 Re-lint after every fix round.
 ```
 

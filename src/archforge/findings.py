@@ -42,6 +42,7 @@ _DATA_FIELDS = {
     # The two hex strings are skipped: this map exists so consumers key on numbers
     # rather than on parsing a sentence, and the colors are already in the detail.
     "w21": (None, "stray_uses", None, "dominant_uses"),
+    "w23": ("below_in",),
 }
 
 

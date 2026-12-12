@@ -69,6 +69,7 @@ WARN = informational (deployment still passes):
       inside) = looks cropped. Fully on top of the image is W7's jurisdiction
   W5 Font size found nowhere in the run, paragraph, or inheritance chain (only when the whole
      chain is silent)
+  W23 Body text intruding into the footer below a divider (full profile only)
   W18 Some region could not be checked due to corrupted or non-standard attributes: the result
       may be incomplete (surfaces the region a guard swallowed in the output contract, not just
       stderr; promoted to exit 1 under --strict)
@@ -92,11 +93,13 @@ so `import archforge` traverses lint -> cli -> lint. PEP 562 defers that edge pa
 execution; it does not remove it, and a static import checker will report the cycle.
 """
 import os
+import re as _re
 import sys
 import glob
 from collections import Counter
 
 from pptx import Presentation
+from pptx.enum.shapes import MSO_SHAPE_TYPE as _ShapeType
 
 try:
     from .messages import M, set_lang, get_lang
@@ -227,7 +230,8 @@ try:
                      overflow_check,
                      _occluder_boxes,
                      text_image_straddle_check,
-                     text_rule_cross_check)
+                     text_rule_cross_check,
+                     footer_zone_check)
 except ImportError:   # standalone execution
     from inline import iter_inline_items
     from detectors_geometry import (_FldRun,
@@ -240,7 +244,8 @@ except ImportError:   # standalone execution
                     overflow_check,
                     _occluder_boxes,
                     text_image_straddle_check,
-                    text_rule_cross_check)
+                    text_rule_cross_check,
+                    footer_zone_check)
 try:
     from .ooxml import EMU_PER_IN, NS, NS_P
     from .colors import (_shape_fill_hex, _shape_line_hex, _is_accent,
@@ -345,6 +350,21 @@ def _zip_preflight(path):
         if i.file_size > 10_000_000 and i.compress_size \
                 and i.file_size / i.compress_size > 200:
             raise ValueError("zip preflight: suspicious compression ratio in %r" % i.filename)
+
+
+_SOURCE_LABEL = _re.compile(r"^\s*(?:sources?|출처|자료)\s*[:：]\s*\S", _re.IGNORECASE)
+
+
+def _is_source_note(text, shape, xf, slide_height):
+    """A short, explicitly labelled source box in the bottom quarter of the slide."""
+    if "\n" in text or not _SOURCE_LABEL.match(text) or shape.shape_type != _ShapeType.TEXT_BOX:
+        return False
+    geo = _geo_rect(shape, xf)
+    if geo is None:
+        return False
+    _x, y, width, height, rotated = geo
+    return (not rotated and width > 4.0 and 0 < height <= 0.30
+            and y >= 0.75 * slide_height and y + height <= slide_height)
 
 
 def lint(path, hard_min=5.0, body_min=9.0, small_min=7.5, render_dir=None, ghost=None,
@@ -492,7 +512,7 @@ def lint(path, hard_min=5.0, body_min=9.0, small_min=7.5, render_dir=None, ghost
         except Exception as e:
             tboxes = None
             skipped["glyph_boxes"] += 1
-            print("W15/W16/W17 glyph boxes skipped p%02d: %s" % (si, e), file=sys.stderr)
+            print("W15/W16/W17/W22/W23 glyph boxes skipped p%02d: %s" % (si, e), file=sys.stderr)
         try:
             pboxes = _pic_boxes(slide, sw_in, sh_in, skipped=skipped)
         except Exception as e:
@@ -526,6 +546,13 @@ def lint(path, hard_min=5.0, body_min=9.0, small_min=7.5, render_dir=None, ghost
             except Exception as e:
                 skipped["w22"] += 1
                 print("W22 skipped p%02d: %s" % (si, e), file=sys.stderr)
+        if "W23" not in excl and tboxes is not None:
+            try:
+                footer_zone_check(slide, si, sw_in, sh_in, warns, boxes=tboxes,
+                                  skipped=skipped)
+            except Exception as e:
+                skipped["w23"] += 1
+                print("W23 skipped p%02d: %s" % (si, e), file=sys.stderr)
         if "W20" not in excl and tboxes is not None:
             try:
                 underlying_contrast_check(slide, si, sw_in, sh_in, warns, boxes=tboxes,
@@ -705,7 +732,9 @@ def lint(path, hard_min=5.0, body_min=9.0, small_min=7.5, render_dir=None, ghost
                                                             "autofit_scale": scale,
                                                             "size_source": size_src},
                                                       loc=shape_loc(owner_sp, paragraph=pi, run=ri, part=slide_part, cell=cell_rc, xf=sp_xf, field=is_fld)))
-                            elif eff < body_min and fw_in > 4.0 and len(ptext) >= 40:
+                            elif (eff < body_min and fw_in > 4.0 and len(ptext) >= 40
+                                  and not (cell_rc is None and len(paragraphs) == 1
+                                           and _is_source_note(ptext, owner_sp, sp_xf, sh_in))):
                                 warns.append(Finding(si, "W1", "w1", (eff, body_min),
                                                      "w=%.1fin len=%d text=%r" % (fw_in, len(ptext), ptext[:24]),
                                                      loc=shape_loc(owner_sp, paragraph=pi, run=ri, part=slide_part, cell=cell_rc, xf=sp_xf, field=is_fld)))
@@ -890,6 +919,9 @@ def lint(path, hard_min=5.0, body_min=9.0, small_min=7.5, render_dir=None, ghost
 # This keeps `archforge.lint:main`, `python -m archforge.lint` and the test suite's
 # `jl.KNOWN_REASON_KEYS` working unchanged.
 _CLI_NAMES = frozenset({
+    "_DELIVERY_CODES",
+    "_delivery_blocker",
+    "_delivery_conflict",
     "_skill_res",
     "skill_main",
     "_timeout_reexec",
@@ -929,7 +961,7 @@ def __dir__():
 
 # Modules that are bound here only because this file imports them. They were never API, but
 # without an explicit __all__ a star import handed them out along with everything else.
-_STAR_SPILLOVER = frozenset({"os", "sys", "glob", "Counter", "Presentation"})
+_STAR_SPILLOVER = frozenset({"_re", "_ShapeType", "os", "sys", "glob", "Counter", "Presentation"})
 
 # The star-import surface, declared instead of inherited.
 #

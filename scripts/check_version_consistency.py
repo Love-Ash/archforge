@@ -14,8 +14,8 @@ release moment", so on main these are always equal:
   - every exact install pin of archforge (`archforge==X`, `archforge[extra]==X`) in a
     tracked text file, and the engine pin in web/index.html (0.11.x)
 
-Second job (0.11.x, Claude plugin directory review): the repository root is the plugin
-folder, so install and launcher commands in it must name an exact version. The gate
+Second job (0.11.x, Claude plugin directory review): the root and the directory build
+share a version. Install and launcher commands must name an exact version. The gate
 reads the forms this repository uses: pip and python -m pip, npm, npx, bunx, uvx,
 pipx run, pnpm and yarn dlx, and the web page's micropip call. A registry package
 without an exact version fails; local installs (paths, `-e`, wheels, `$VAR` paths) are
@@ -32,6 +32,9 @@ import os
 import re
 import subprocess
 import sys
+from pathlib import Path
+
+from make_directory_plugin import check as check_bundle, files as bundle_files
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 TEXT_EXT = (".md", ".txt", ".py", ".js", ".html", ".yml", ".yaml", ".json", ".toml",
@@ -156,7 +159,14 @@ def main(root=ROOT):
     checks.append((".claude-plugin/plugin.json version", manifest.get("version")))
     # `claude plugin validate` accepts any icon value (a missing file and a number both
     # pass), so a moved asset would silently drop the directory listing's icon.
-    broken = []
+    bundle = bundle_files(Path(root))
+    broken = check_bundle(Path(root) / "plugins/archforge", bundle)
+    marketplace = json.loads(_read(root, ".claude-plugin/marketplace.json"))
+    if marketplace.get("plugins") != [{"name": manifest["name"], "source": "./plugins/archforge"}]:
+        broken.append("marketplace must install the isolated directory plugin")
+    for rel in ("docs/directory.md", "skills/archforge-pptx-lint/SKILL.md"):
+        if "Archforge " + truth not in _read(root, rel):
+            broken.append("%s needs to name Archforge %s" % (rel, truth))
     icon = manifest.get("icon")
     if icon is not None:
         base = os.path.normpath(root)

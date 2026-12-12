@@ -187,10 +187,9 @@ def write_baseline(path: str, findings, profile: str = "", lang: str = "",
         counts[fp] += 1
         codes[fp] = f.code
         total += 1
-    try:
-        from importlib.metadata import version
-        tool_ver = version("archforge")
-    except Exception:
+    if __package__:
+        from . import __version__ as tool_ver
+    else:
         tool_ver = "unknown"
     thr_hash = ""
     if thresholds:

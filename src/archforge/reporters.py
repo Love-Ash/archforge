@@ -13,11 +13,10 @@ except ImportError:
 
 
 def _tool_version() -> str:
-    try:
-        from importlib.metadata import version
-        return version("archforge")
-    except Exception:
+    if not __package__:
         return "unknown"
+    from . import __version__
+    return __version__
 
 
 def build_json_doc(path: str, errors: List, warns: List, ghost, summary: Dict,
@@ -190,18 +189,22 @@ def build_junit_multi(items: List) -> str:
             hits = by_code.get(code, [])
             if not hits:
                 continue
-            lines = "\n".join(_junit_sanitize("p%02d %s | %s" % (f.page, f.message, f.detail))
-                              for f in hits)
-            is_fail = any(id(f) in err_ids for f in hits) or warn_fail or \
-                (code == "W18" and fail_incomplete)
-            if is_fail:
+            # One W15 case can contain both a blocking collision and an intentional layer.
+            failures_for_rule, notes = [], []
+            for f in hits:
+                line = _junit_sanitize("p%02d %s | %s" % (f.page, f.message, f.detail))
+                if id(f) in err_ids or warn_fail or (code == "W18" and fail_incomplete):
+                    failures_for_rule.append(line)
+                else:
+                    notes.append(line)
+            if failures_for_rule:
                 fail = ET.SubElement(case, "failure",
-                                     message="%d finding(s)" % len(hits))
-                fail.text = lines
+                                     message="%d finding(s)" % len(failures_for_rule))
+                fail.text = "\n".join(failures_for_rule)
                 s_fail += 1
-            else:
+            if notes:
                 out = ET.SubElement(case, "system-out")
-                out.text = lines
+                out.text = "\n".join(notes)
         suite.set("tests", str(s_tests))
         suite.set("failures", str(s_fail))
         suite.set("errors", "0")

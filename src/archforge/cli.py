@@ -8,12 +8,13 @@ names through a module __getattr__ so `archforge.lint:main` and the older import
 keep working.
 
 Usage: archforge <built.pptx> [--hard-min 5.0] [--body-min 9.0] [--strict] [--render <pages>]
-              [--ghost] [--json] [--skip CODES] [--w6-sim 0.90] [--w6-cluster 3]
+              [--delivery] [--ghost] [--json] [--skip CODES] [--w6-sim 0.90] [--w6-cluster 3]
   --strict: WARN also causes exit 1 + lifts the E2 numeric-context exception. --render:
   enables W7.
   --ghost: lists titles (for eyeballing horizontal logic). --skip: suppresses the given codes
   (e.g. --skip W14,W6 for an editorial deck).
-Returns: exit 1 if there is any ERROR, otherwise 0.
+  --delivery: use the full profile and promote severe overlap, overflow and low contrast.
+Returns: exit 1 for a failed policy, 0 for a pass.
 
 Subcommand: archforge skill [--install [DIR]] [--path]
   Prints the bundled agent skill pack (SKILL.md), or installs it to DIR (default
@@ -32,6 +33,7 @@ try:
     from . import config as _config
     from . import reporters as _reporters
     from .lint import collect_wireframe, lint
+    from .detectors_geometry import _LAYER_PREFIXES
 except ImportError:   # fallback for standalone file execution (python cli.py)
     from messages import M, set_lang, get_lang
     from rules import (ALL_CODES, PROFILES, DEFAULT_PROFILE, severity,
@@ -39,6 +41,7 @@ except ImportError:   # fallback for standalone file execution (python cli.py)
     import config as _config
     import reporters as _reporters
     from lint import collect_wireframe, lint
+    from detectors_geometry import _LAYER_PREFIXES
 
 
 def _skill_res():
@@ -92,7 +95,6 @@ def _timeout_reexec(argv):
         return None
     secs = None
     rest = []
-    it = iter(range(len(argv)))
     i = 0
     while i < len(argv):
         tok = argv[i]
@@ -114,15 +116,16 @@ def _timeout_reexec(argv):
                                  "got %r" % secs), file=sys.stderr)
         return 2
     import subprocess
-    # The child is this same linter, so it gets only what an interpreter needs to start and
-    # to report, time-stamp, and wrap help text the way the parent would; tokens and keys
-    # in the parent's environment stay in the parent (0.11.x).
-    keep = {"PATH", "PATHEXT", "SYSTEMROOT", "SYSTEMDRIVE", "WINDIR", "COMSPEC", "TEMP",
-            "TMP", "TMPDIR", "HOME", "USERPROFILE", "HOMEDRIVE", "HOMEPATH", "APPDATA",
-            "LOCALAPPDATA", "LANG", "LANGUAGE", "TZ", "COLUMNS", "VIRTUAL_ENV",
-            "LD_LIBRARY_PATH", "DYLD_LIBRARY_PATH", "DYLD_FALLBACK_LIBRARY_PATH"}
-    env = {k: v for k, v in os.environ.items()
-           if k.upper() in keep or k.upper().startswith(("LC_", "PYTHON", "ARCHFORGE_"))}
+    # Use the same package in the child even if another release is installed.
+    keep = ("PATH", "PATHEXT", "SYSTEMROOT", "SYSTEMDRIVE", "WINDIR", "COMSPEC",
+            "TEMP", "TMP", "TMPDIR", "HOME", "USERPROFILE", "HOMEDRIVE", "HOMEPATH",
+            "APPDATA", "LOCALAPPDATA", "LANG", "LANGUAGE", "TZ", "COLUMNS",
+            "LC_ALL", "LC_CTYPE", "LC_MESSAGES", "LC_TIME", "ARCHFORGE_LANG",
+            "VIRTUAL_ENV", "LD_LIBRARY_PATH", "DYLD_LIBRARY_PATH", "DYLD_FALLBACK_LIBRARY_PATH",
+            "PYTHONUTF8", "PYTHONIOENCODING", "PYTHONDONTWRITEBYTECODE", "PYTHONNOUSERSITE")
+    env = {name: os.environ[name] for name in keep if name in os.environ}
+    env["PYTHONPATH"] = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    env["PYTHONSAFEPATH"] = "1"
     env["_ARCHFORGE_TIMEOUT_CHILD"] = "1"
     try:
         return subprocess.call([sys.executable, "-m", "archforge"] + rest,
@@ -170,6 +173,18 @@ def main():
         if os.path.exists("skill"):
             print(M("skill_conflict"), file=sys.stderr)
         sys.exit(skill_main(rest[1:]))
+    if rest and rest[0] == "share-check":
+        if __package__:
+            from .sharing import sharing_main
+        else:
+            from sharing import sharing_main
+        sys.exit(sharing_main(rest[1:]))
+    if rest and rest[0] == "rehearse":
+        if __package__:
+            from .rehearsal import rehearse_main
+        else:
+            from rehearsal import rehearse_main
+        sys.exit(rehearse_main(rest[1:]))
     if rest and rest[0] in ("scan", "demo", "rules", "explain", "baseline", "fix"):
         if os.path.exists(rest[0]) and os.path.isfile(rest[0]):
             print(M("subcmd_conflict") % (rest[0], rest[0]), file=sys.stderr)
@@ -347,6 +362,34 @@ def _write_html_report(out_path, entries):
         f.write(_reporters.build_html_multi(items))
 
 
+_DELIVERY_CODES = frozenset({"W15", "W16", "W19", "W20"})
+
+
+def _delivery_blocker(finding):
+    """The threshold applies to emitted findings. It does not broaden detector scope."""
+    if finding.code == "W16":
+        return True
+    if finding.code in ("W19", "W20"):
+        ratio = finding.data().get("contrast_ratio")
+        return ratio is None or ratio < 3.0
+    if finding.code != "W15" or finding.data()["overlap_pct"] < 60.0:
+        return False
+    loc = finding.loc or {}
+    return not any((shape.get("shape_name") or "").startswith(_LAYER_PREFIXES)
+                   for shape in (loc, loc.get("related") or {}))
+
+
+def _delivery_conflict(profile, skip, baseline, severity):
+    if profile is not None and profile != "full":
+        return M("err_delivery_profile")
+    if baseline:
+        return M("err_delivery_baseline")
+    conflicts = _DELIVERY_CODES.intersection(skip) | _DELIVERY_CODES.intersection(severity)
+    if conflicts:
+        return M("err_delivery_rules") % ",".join(sorted(conflicts))
+    return None
+
+
 def _validate_cli_globals(a):
     """Validation of CLI-supplied values that are identical for every file in a scan.
     Returns an error string (caller exits 2) or None. Deck-config-supplied values stay
@@ -363,6 +406,7 @@ def _validate_cli_globals(a):
         return M("err_config") % ("threshold out of range: w6_sim=%r" % a.w6_sim)
     if a.w6_cluster is not None and a.w6_cluster < 1:
         return M("err_config") % ("threshold out of range: w6_cluster=%r" % a.w6_cluster)
+    codes_ = set()
     if a.skip:
         codes_ = {c.strip().upper() for c in a.skip.split(",") if c.strip()}
         bad = sorted(c for c in codes_ if not c.startswith("W"))
@@ -373,6 +417,10 @@ def _validate_cli_globals(a):
             return M("err_skip_unknown") % ",".join(unknown)
         if "W18" in codes_:
             return M("err_skip_w18")
+    if a.delivery:
+        err = _delivery_conflict(a.profile, codes_, a.baseline or a.write_baseline, {})
+        if err:
+            return err
     for outp in (getattr(a, "sarif", None), getattr(a, "junit", None),
                  getattr(a, "html", None), getattr(a, "write_baseline", None)):
         err = _check_out_dir(outp)
@@ -390,11 +438,7 @@ class UsageError(Exception):
 
 
 def _pkg_version():
-    try:
-        from importlib.metadata import version
-        return version("archforge")
-    except Exception:
-        return "unknown"
+    return _reporters._tool_version()
 
 
 def _add_common_flags(ap):
@@ -408,6 +452,7 @@ def _add_common_flags(ap):
     # advisory warning, failing on incomplete checks, and lifting E2's numeric exemptions
     # are three different decisions. --strict remains as the union for compatibility.
     ap.add_argument("--fail-on-warning", action="store_true", help=M("help_fail_on_warning"))
+    ap.add_argument("--delivery", action="store_true", help=M("help_delivery"))
     ap.add_argument("--fail-incomplete", action="store_true", help=M("help_fail_incomplete"))
     ap.add_argument("--e2-no-exemptions", action="store_true", help=M("help_e2_no_exemptions"))
     ap.add_argument("--small-min", type=float, default=None, help=M("help_small_min"))
@@ -487,7 +532,7 @@ def _lint_one(path, a):
         raise UsageError(M("err_config") % (
             "threshold out of range (hard_min/body_min/small_min > 0, "
             "0 < w6_sim <= 1, w6_cluster >= 1, all finite)"))
-    profile = pick(a.profile, "profile", DEFAULT_PROFILE)
+    profile = pick(a.profile, "profile", "full" if a.delivery else DEFAULT_PROFILE)
     if profile not in PROFILES:
         raise UsageError(M("err_config") % ("profile=%r" % profile))
     lang_final = pick(a.lang, "lang", None)
@@ -512,6 +557,11 @@ def _lint_one(path, a):
         raise UsageError(M("err_skip_unknown") % ",".join(unknown_skip))
     if "W18" in skip:
         raise UsageError(M("err_skip_w18"))
+    sev_over = cfg.get("severity") or {}
+    if a.delivery:
+        err = _delivery_conflict(profile, skip, baseline_path, sev_over)
+        if err:
+            raise UsageError(err)
 
     # --strict = the union of the three orthogonal policies (compatibility alias)
     fail_on_warning = a.strict or a.fail_on_warning
@@ -596,7 +646,6 @@ def _lint_one(path, a):
     # config.load_config). "off" drops the findings, "warning"/"error" move them between
     # the two lists. Applied before counting so summary/policy see the effective levels;
     # recorded in the summary so a demoted E2 is never invisible (0.8.x, external audit).
-    sev_over = cfg.get("severity") or {}
     if sev_over:
         moved_to_warn = [f for f in errors if sev_over.get(f.code) == "warning"]
         moved_to_err = [f for f in warns if sev_over.get(f.code) == "error"]
@@ -605,14 +654,24 @@ def _lint_one(path, a):
         warns = [f for f in warns
                  if sev_over.get(f.code) not in ("error", "off")] + moved_to_warn
 
+    policy = {"fail_on_warning": bool(fail_on_warning),
+              "fail_incomplete": bool(fail_incomplete),
+              "e2_no_exemptions": bool(e2_no_exemptions)}
+    if a.delivery:
+        policy["delivery"] = True
+        # Partition once so every reporter uses the same effective severity.
+        blockers, advisory = [], []
+        for f in warns:
+            (blockers if _delivery_blocker(f) else advisory).append(f)
+        errors = errors + blockers
+        warns = advisory
+
     schema = "2.0" if str(getattr(a, "schema", "1.0")) in ("2", "2.0") else "1.0"
     caps, abstentions = _capabilities_and_abstentions(warns, bool(a.render))
     # schema 2.0 invocation + rule accounting: skipped_codes mixed profile exclusion and
     # --skip, which mean different things to a consumer (0.7.1, external review section 5).
     invocation = {"profile": profile,
-                  "policy": {"fail_on_warning": bool(fail_on_warning),
-                             "fail_incomplete": bool(fail_incomplete),
-                             "e2_no_exemptions": bool(e2_no_exemptions)},
+                  "policy": policy,
                   "config": cfg_path,
                   "thresholds": {"hard_min": hard_min, "body_min": body_min,
                                  "small_min": small_min, "w6_sim": w6_sim,
@@ -626,9 +685,7 @@ def _lint_one(path, a):
                # The active failure policy travels with the verdict (0.6.1, external
                # review): identical counts can pass or fail depending on flags, and a
                # JSON consumer could not tell why. Gate on summary.pass.
-               "policy": {"fail_on_warning": bool(fail_on_warning),
-                          "fail_incomplete": bool(fail_incomplete),
-                          "e2_no_exemptions": bool(e2_no_exemptions)},
+               "policy": policy,
                "incomplete": has_w18,
                "profile": profile,
                "skipped_codes": sorted(excluded),
@@ -637,6 +694,8 @@ def _lint_one(path, a):
                                      # (trust boundary)
     if sev_over:
         summary["severity_overrides"] = dict(sorted(sev_over.items()))
+    if a.delivery:
+        summary["delivery_blockers"] = len(blockers)
 
     return {"errors": errors, "warns": warns, "ghost": ghost, "summary": summary,
             "fail": fail,
@@ -808,6 +867,8 @@ def scan_main(argv=None):
                            "warn_count": sum(len(r["warns"]) for (_p, r) in ok),
                            "pass": failed == 0,
                            "incomplete": any(r["summary"]["incomplete"] for (_p, r) in ok)}}
+        if a.delivery:
+            agg["summary"]["delivery_blockers"] = sum(r["summary"]["delivery_blockers"] for _, r in ok)
         print(json.dumps(agg, ensure_ascii=False, indent=2))
         return 1 if failed else 0
 

@@ -23,6 +23,6 @@ archforge scan examples/ --profile full                # all five in one run
 Or generate them anywhere without cloning the repo:
 
 ```bash
-pip install archforge==0.11.0
+pip install archforge==0.12.0
 archforge demo        # writes ./archforge-demo/broken.pptx + fixed.pptx and lints both
 ```

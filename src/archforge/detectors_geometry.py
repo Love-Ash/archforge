@@ -5,6 +5,7 @@
   W16  text glyphs or picture ink past the canvas edge
   W17  text straddling a picture's ink edge
   W22  a glyph run crossed by a hairline rule shape
+  W23  body text intruding into the footer below a divider
 
 They share one model of where a glyph actually is, built here rather than per rule: the
 estimated ink box of a run after the effective size, the autofit scale and any group
@@ -20,18 +21,19 @@ from collections import namedtuple
 from typing import List, Optional
 
 from pptx.enum.shapes import MSO_SHAPE_TYPE
+from pptx.oxml.ns import qn
 
 try:
     from .findings import Finding, shape_loc
     from .messages import M
     from .ooxml import EMU_PER_IN, NS
-    from .geometry import _geo_rect, frame_autofit, iter_shapes_geo
+    from .geometry import _geo_rect, _is_pic, frame_autofit, iter_shapes_geo
     from .scripts import is_cjk, geometry_unsupported as _geometry_unsupported
 except ImportError:   # standalone execution
     from findings import Finding, shape_loc
     from messages import M
     from ooxml import EMU_PER_IN, NS
-    from geometry import _geo_rect, frame_autofit, iter_shapes_geo
+    from geometry import _geo_rect, _is_pic, frame_autofit, iter_shapes_geo
     from scripts import is_cjk, geometry_unsupported as _geometry_unsupported
 
 try:
@@ -343,6 +345,17 @@ def _text_glyph_boxes(slide, default_pt=12.0, skipped=None, styler=None,
     return out
 
 
+_LAYER_PREFIXES = ("!!layer", "!!echo", "!!ghost", "!!watermark")
+
+
+def _overlap_priority(hit):
+    # A pair of decorative echoes must not hide a real collision below the page cap.
+    frac, a, b = hit
+    layer = any((getattr(box.sp, "name", "") or "").startswith(_LAYER_PREFIXES)
+                for box in (a, b))
+    return not layer, frac
+
+
 def text_overlap_check(slide, si, warns, boxes: Optional[List[GlyphBox]] = None,
                        skipped=None):
     """W15: the effective glyph regions of two different text frames overlap meaningfully
@@ -377,11 +390,9 @@ def text_overlap_check(slide, si, warns, boxes: Optional[List[GlyphBox]] = None,
             amin = min((a.x1 - a.x0) * (a.y1 - a.y0), (b.x1 - b.x0) * (b.y1 - b.y0))
             if amin > 0 and area > 0.45 * amin:
                 hits.append((area / amin, a, b))
-    # Sort key is frac only: GlyphBox's sp field isn't comparable, so a full tuple comparison
-    # would fail (0.5.0)
     if skipped is not None and len(hits) > 2:
         skipped["w15_capped"] += len(hits) - 2
-    for frac, a, b in sorted(hits, key=lambda h: h[0], reverse=True)[:2]:
+    for frac, a, b in sorted(hits, key=_overlap_priority, reverse=True)[:2]:
         # loc: not the frame's raw bbox, but the effective glyph bbox (absolute, in) actually
         # used to judge the overlap, as-is.
         # related carries the counterpart frame so an agent can pinpoint which pair to move
@@ -674,3 +685,54 @@ def text_rule_cross_check(slide, si, sw_in, sh_in, warns, boxes=None, skipped=No
                                    "evidence_source": "xml_geometry",
                                    "cross_axis": "horizontal" if horiz else "vertical",
                                    "crossed_pct": round(min(frac, 1.0) * 100, 1)}))
+
+
+def footer_zone_check(slide, si, sw_in, sh_in, warns, boxes=None, skipped=None):
+    """W23: body text slipping into the footer, even where no footer text overlaps it.
+
+    Require a glyph starting on or below the divider to distinguish it from an
+    underline. A closing line set at least 0.10in below it has deliberate clearance.
+    """
+    if boxes is None:
+        boxes = _text_glyph_boxes(slide)
+    if not boxes:
+        return
+    tolerance = 0.03
+    last_top = max(gb.y0 for gb in boxes)
+    rules = []
+    for sp, _z, xf in iter_shapes_geo(slide.shapes):
+        if _is_pic(sp) or (sp.has_text_frame and sp.text_frame.text.strip()):
+            continue
+        geo = _geo_rect(sp, xf)
+        if geo is None:
+            continue
+        x, y, w, h, _rotated = geo
+        if h <= 0.05 and w >= 0.5 * sw_in and y > 0.85 * sh_in and last_top >= y - tolerance:
+            props = sp._element.find(qn("p:spPr"))
+            if props is not None and props.find(NS + "ln/" + NS + "noFill") is not None:
+                if sp.shape_type == MSO_SHAPE_TYPE.LINE or props.find(NS + "noFill") is not None:
+                    continue
+            rules.append((y, sp, [x, y, w, h]))
+    if not rules:
+        return
+
+    # A double rule still separates a single footer. Report each paragraph once.
+    rules.sort(key=lambda rule: rule[0])
+    hits = []
+    for gb in boxes:
+        if gb.max_pt is not None and gb.max_pt <= 10.5:
+            continue
+        for y, sp, bbox in rules:
+            if gb.y1 > y + tolerance and gb.y0 < y + 0.10:
+                hits.append((gb.y1 - y, gb, sp, bbox))
+                break
+    if skipped is not None and len(hits) > 2:
+        skipped["w23_capped"] += len(hits) - 2
+    for below, gb, sp, bbox in sorted(hits, key=lambda hit: hit[0], reverse=True)[:2]:
+        loc = shape_loc(gb.sp, bbox=[gb.x0, gb.y0, gb.x1 - gb.x0, gb.y1 - gb.y0],
+                        cell=gb.cell, paragraph=gb.para, field=gb.field) or {}
+        loc["related"] = shape_loc(sp, bbox=bbox)
+        warns.append(Finding(si, "W23", "w23", (below,), "%r" % gb.rep, loc=loc,
+                             data={"confidence": "estimate",
+                                   "evidence_source": "xml_geometry",
+                                   "render_confirmed": False}))

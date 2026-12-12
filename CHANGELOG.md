@@ -19,6 +19,30 @@ Two versions below never shipped. 0.2.1 and 0.3.1 have entries here but were sup
 same day they were written: 0.2.1 has no tag, 0.3.1 has a tag but no GitHub release, and
 neither reached PyPI. Every other version in this file is installable.
 
+## 0.12.0 (2026-12-12)
+
+- Use `--delivery` with lint or scan to fail on severe overlap, overflow
+  and near-invisible text without failing on every warning. Reports include
+  a count of promoted findings.
+- Check what a recipient might see with `archforge share-check`. Find
+  notes, hidden slides, comments, embedded files and linked resources
+  without including their contents in the report.
+- In the browser, switch on delivery checks and save the JSON report locally.
+- `archforge rehearse` reports missing notes, transition timing and duplicate
+  Morph names without printing speaker notes.
+- W1 recognizes a short, labeled source line at the bottom of a slide.
+  E3 still checks its minimum size.
+- CLI, reports and baselines now identify the loaded code even when a different
+  distribution is installed.
+- W23 flags body text that spills into a footer in the full profile. It uses slide
+  coordinates even inside groups and leaves small footnotes and deliberately
+  separated closing lines alone.
+- W7 now samples around large lettering when the glyphs occupy most of the
+  contrast sample. This prevents the lettering from serving as its own background.
+- The timeout subprocess forwards a limited set of environment variables.
+- The skill checks the installed CLI version and uses a read-only first pass.
+  The directory package excludes sample decks, build scripts and test fixtures.
+
 ## 0.11.0 (2026-09-01)
 
 ### W20 reaches the page, and the inside of vector charts

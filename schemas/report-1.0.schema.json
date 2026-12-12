@@ -85,7 +85,14 @@
           "type": "boolean"
         },
         "policy": {
-          "type": "object"
+          "type": "object",
+          "properties": {
+            "delivery": {"type": "boolean"}
+          }
+        },
+        "delivery_blockers": {
+          "type": "integer",
+          "minimum": 0
         },
         "profile": {
           "type": "string"
