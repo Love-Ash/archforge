@@ -1,7 +1,7 @@
 {
   "name": "archforge",
-  "displayName": "Archforge",
-  "description": "Check PowerPoint files for font fallback, overlapping text, low contrast and footer collisions. Requires the Archforge 1.0.0 CLI. The linter reads the deck locally and reports findings by slide.",
+  "displayName": "Archforge Report Review",
+  "description": "Interpret PowerPoint preflight findings you paste from Archforge. See which slide to fix first, understand each rule and spot checks that were skipped. This skill cannot open a deck or run the checker.",
   "version": "1.0.0",
   "author": {
     "name": "Minjae Kwon (Ash)",
@@ -18,5 +18,8 @@
     "deck",
     "cjk",
     "quality-gate"
-  ]
+  ],
+  "privacyPolicyUrl": "https://github.com/Love-Ash/archforge/blob/directory/plugins/archforge/PRIVACY.md",
+  "supportUrl": "https://github.com/Love-Ash/archforge/issues",
+  "documentationUrl": "https://github.com/Love-Ash/archforge/blob/directory/plugins/archforge/README.md"
 }

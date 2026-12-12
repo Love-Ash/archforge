@@ -1,39 +1,31 @@
-# Archforge
+# Archforge Report Review
 
-Check a PowerPoint deck before you send it. Ask for a preflight on a specific
-file and Archforge reports the slide, the issue and a suggested fix. It can
-flag a missing Korean typeface, text that overlaps a chart or a line that
-slipped into the footer. You can review the results without editing the deck.
+Which slide should you fix first? Paste a few findings from Archforge
+and ask for a repair plan. The skill explains what the rule measured,
+which findings failed your checks and what to verify on the slide.
 
-## Setup
+[Privacy policy](https://github.com/Love-Ash/archforge/blob/directory/plugins/archforge/PRIVACY.md) | [Support](https://github.com/Love-Ash/archforge/issues)
 
-You need a shell with the [Archforge 1.0.0 command-line tool](https://pypi.org/project/archforge/1.0.0/)
-already installed. Follow the [installation instructions](https://github.com/Love-Ash/archforge/blob/main/docs/recipes/claude-code.md)
-and check the version before use. The plugin contains a single skill. It does
-not install software, start a background service or ask for account credentials.
+## What runs
 
-To add the plugin from the project marketplace in Claude Code, use
+This directory edition works with the text in your message. It cannot
+inspect a presentation, launch a local program or change a file. There
+are no MCP servers, shell commands, hooks, credentials or downloads.
+You can try the examples below without an Archforge account or software.
 
-```text
-/plugin install archforge --marketplace Love-Ash/archforge
-```
+If you need a new report, check your file separately with
+[Archforge 1.0.0](https://pypi.org/project/archforge/1.0.0/).
+You decide what to paste into Claude. Include slide numbers, rule codes
+and whether each finding was an error or a warning. Leave out the deck
+and the full report. Even a clean report can contain slide titles,
+paths and names. The skill has no access to the file you checked.
 
-## Example
+## Try these requests
 
-Ask it to check the selected presentation for collisions and list the affected
-slide numbers. For contrast checks over photographs, supply rendered slide
-images as well. Archforge does not require PowerPoint and does not render slides.
+- Slide 17 has one W15 error and two W16 errors in delivery mode. What should I fix first?
+- My report says pass=true and incomplete=true. Does that cover every check?
+- The sharing check found notes on slide 1 and comments on slide 2. What should I review before sending the deck?
 
-For a delivery check, ask which warnings would block the handoff. Before a
-talk, ask which slides lack speaker notes or use different transition timings.
-The rehearsal report gives slide numbers without reproducing your notes.
-Before you send a deck outside your team, ask for a sharing check to locate
-notes, hidden slides, comments, embedded objects and linked resources.
-
-## Data and support
-
-The CLI reads the selected file locally and makes no network requests. The
-application running the skill receives the report, which may contain slide
-text, shape names and file paths. A repair requires a separate request and
-writes a new file. Keep confidential content out of public
-[support requests](https://github.com/Love-Ash/archforge/issues).
+If you have only a rule code, ask what it means. To explain a pass or
+failure, the skill may also need the profile, severity or the summary.
+A layout estimate cannot establish what a slide looks like on screen.
