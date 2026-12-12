@@ -9,7 +9,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: Love-Ash/archforge@v0.12.0
+      - uses: Love-Ash/archforge@v1.0.0
         with:
           files: |
             decks/

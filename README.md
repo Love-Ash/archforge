@@ -20,7 +20,7 @@ gated the same way; every other gate is script-independent.
 
 [Quickstart](#30-seconds) · [What it catches](#what-it-catches) · [CI](#ci) · [Calibration record](docs/CALIBRATION.md) · [Corpus results](docs/ACCURACY.md) · [Discussions](https://github.com/Love-Ash/archforge/discussions) · [한국어 README](README.ko.md)
 
-**AI agents / LLMs:** read [llms.txt](llms.txt), or `pip install archforge==0.12.0` then `archforge skill --install` to teach your agent the build-lint-fix loop.
+**AI agents / LLMs:** read [llms.txt](llms.txt), or `pip install archforge==1.0.0` then `archforge skill --install` to teach your agent the build-lint-fix loop.
 
 ![demo](docs/assets/showcase-en.gif)
 
@@ -51,7 +51,7 @@ the deck ships only when it is clean
 ```
 
 ```bash
-pip install archforge==0.12.0
+pip install archforge==1.0.0
 archforge demo        # builds broken.pptx + fixed.pptx and lints both, in front of you
 ```
 
@@ -154,7 +154,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: Love-Ash/archforge@v0.12.0
+      - uses: Love-Ash/archforge@v1.0.0
         with:
           files: |
             decks/
@@ -171,7 +171,7 @@ pre-commit:
 ```yaml
 repos:
   - repo: https://github.com/Love-Ash/archforge
-    rev: v0.12.0
+    rev: v1.0.0
     hooks:
       - id: archforge
         # args: [--profile, full]
@@ -259,9 +259,8 @@ stray-color shape from 148.
 
 Full model, calibration method, renderer-coverage matrix, and scope:
 **[docs/HOW_IT_WORKS.md](docs/HOW_IT_WORKS.md)** and
-[docs/CALIBRATION.md](docs/CALIBRATION.md). Roadmap to 1.0:
-[docs/ROADMAP.md](docs/ROADMAP.md). What is stable and what may move:
-[docs/DEPRECATION.md](docs/DEPRECATION.md).
+[docs/CALIBRATION.md](docs/CALIBRATION.md). See the [compatibility policy](docs/DEPRECATION.md)
+for what stays stable in 1.x and the [roadmap](docs/ROADMAP.md) for future work.
 
 ## Agent integration
 
@@ -290,7 +289,7 @@ composition and narrative still need eyes on renders.
 ## What it runs, sends, and fetches
 
 The directory package contains one skill, `archforge-pptx-lint`. It needs a shell
-with Archforge 0.12.0 already installed. See [setup](docs/recipes/claude-code.md).
+with Archforge 1.0.0 already installed. See [setup](docs/recipes/claude-code.md).
 Installing the CLI separately downloads the package and its dependencies from
 PyPI. The skill has no hooks, MCP servers or automatic installation steps.
 

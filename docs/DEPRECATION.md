@@ -1,8 +1,8 @@
 # Deprecation policy
 
-What archforge promises not to break, how it breaks things when it must, and how much
-warning you get. This lands with 0.9.0, the release candidate, because a stability promise
-made at 1.0 with no stated policy behind it is not a promise.
+Starting with 1.0.0, Archforge preserves the public interfaces below
+through the 1.x series. The compatibility policy was first published
+with the 0.9.0 release candidate.
 
 ## What is covered
 
@@ -42,9 +42,7 @@ the human-readable string. This is why every finding carries a locale-neutral `m
    release it will be removed in.
 2. **Warned.** The old form keeps working and prints a deprecation notice to stderr, not to
    stdout, so piped machine output is unaffected.
-3. **Removed.** No sooner than the next minor release, and never in a patch.
-
-Before 1.0, one minor release of warning. After 1.0, a removal waits for the next major.
+3. **Removed.** Public interfaces deprecated in 1.x stay available until at least 2.0.
 
 ## Security
 
@@ -57,4 +55,4 @@ Semantic versioning, with the caveat about rule sensitivity above: a MINOR relea
 change which findings a deck produces, because a rule is not an API. If that reading is too
 loose for your pipeline, pin an exact version and use `--baseline`.
 
-While the major version is 0, MINOR carries the breaking changes and PATCH does not.
+A breaking change to a covered interface requires a new major version.

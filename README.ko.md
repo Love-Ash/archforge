@@ -16,7 +16,7 @@
 
 [30초 시작](#30초) · [무엇을 잡나](#무엇을-잡나) · [CI](#ci) · [실측 기록](docs/CALIBRATION.md) · [코퍼스 결과](docs/ACCURACY.md) · [Discussions](https://github.com/Love-Ash/archforge/discussions) · [English README](README.md)
 
-**AI 에이전트 / LLM:** [llms.txt](llms.txt)를 읽히거나, `pip install archforge==0.12.0` 후 `archforge skill --install` 이면 에이전트가 빌드-린트-수정 루프를 배웁니다.
+**AI 에이전트 / LLM:** [llms.txt](llms.txt)를 읽히거나, `pip install archforge==1.0.0` 후 `archforge skill --install` 이면 에이전트가 빌드-린트-수정 루프를 배웁니다.
 
 ![demo](docs/assets/showcase-ko.gif)
 
@@ -47,7 +47,7 @@
 ```
 
 ```bash
-pip install archforge==0.12.0
+pip install archforge==1.0.0
 archforge demo        # broken.pptx + fixed.pptx 를 만들어 눈앞에서 바로 린트
 ```
 
@@ -144,7 +144,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: Love-Ash/archforge@v0.12.0
+      - uses: Love-Ash/archforge@v1.0.0
         with:
           files: |
             decks/
@@ -161,7 +161,7 @@ pre-commit:
 ```yaml
 repos:
   - repo: https://github.com/Love-Ash/archforge
-    rev: v0.12.0
+    rev: v1.0.0
     hooks:
       - id: archforge
         # args: [--profile, full]
@@ -247,9 +247,8 @@ PowerPoint for Windows입니다.
 
 전체 모델·캘리브레이션 방법·렌더러 매트릭스·범위:
 **[docs/HOW_IT_WORKS.md](docs/HOW_IT_WORKS.md)**,
-[docs/CALIBRATION.md](docs/CALIBRATION.md). 1.0까지 로드맵:
-[docs/ROADMAP.md](docs/ROADMAP.md). 무엇이 고정이고 무엇이 바뀔 수 있는지:
-[docs/DEPRECATION.md](docs/DEPRECATION.md).
+[docs/CALIBRATION.md](docs/CALIBRATION.md). 1.x에서 유지하는 명령어와 보고서 형식은 [호환성 정책](docs/DEPRECATION.md)에 정리했습니다. 다음 개발 계획은
+[로드맵](docs/ROADMAP.md)에서 확인하세요.
 
 ## 에이전트 연동
 
@@ -267,7 +266,7 @@ flowchart LR
 도형과 run 단위로 수정 지점을 특정하므로 고치는 쪽이 검색할 필요가 없습니다.
 
 Agent Skills 스킬팩(SKILL.md + YAML frontmatter 표준)이 이 루프와 코드별 수정 가이드를
-에이전트에게 가르칩니다. wheel에 동봉되므로 `pip install archforge==0.12.0` 후
+에이전트에게 가르칩니다. wheel에 동봉되므로 `pip install archforge==1.0.0` 후
 `archforge skill --install`이면 끝이고, 리포를 클론했다면 `skills/archforge-pptx-lint/`를
 그대로 써도 됩니다.
 
@@ -277,7 +276,7 @@ Agent Skills 스킬팩(SKILL.md + YAML frontmatter 표준)이 이 루프와 코�
 ## 무엇을 실행하고 보내고 받아오나
 
 디렉터리에서 받는 플러그인에는 `archforge-pptx-lint` 스킬 하나가 들어 있습니다.
-먼저 [설치 안내](docs/recipes/claude-code.md)에 따라 셸에서 Archforge 0.12.0을
+먼저 [설치 안내](docs/recipes/claude-code.md)에 따라 셸에서 Archforge 1.0.0을
 쓸 수 있게 준비하세요. CLI를 설치할 때 PyPI에서 패키지와 의존성을 받습니다.
 스킬은 프로그램을 자동으로 설치하지 않습니다.
 

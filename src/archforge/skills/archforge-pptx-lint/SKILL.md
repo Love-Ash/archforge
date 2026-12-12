@@ -5,7 +5,7 @@ description: Check a PowerPoint .pptx for font fallback, small type, overlap, lo
 
 # Check a PowerPoint deck
 
-Use the local Archforge 0.12.0 CLI. Check `archforge --version` first. If it is
+Use the local Archforge 1.0.0 CLI. Check `archforge --version` first. If it is
 missing or the version differs, report the prerequisite and stop. The skill
 does not install software or need credentials. An installed CLI works offline.
 

@@ -17,9 +17,13 @@ that correction and is left as written rather than quietly edited afterwards.
 
 Two versions below never shipped. 0.2.1 and 0.3.1 have entries here but were superseded the
 same day they were written: 0.2.1 has no tag, 0.3.1 has a tag but no GitHub release, and
-neither reached PyPI. Every other version in this file is installable.
+neither reached PyPI. See [PyPI](https://pypi.org/project/archforge/#history) for published versions.
 
-## 0.12.0 (2026-12-12)
+## 1.0.0 (2026-12-12)
+
+The [compatibility policy](docs/DEPRECATION.md) now covers the 1.x
+series. Existing JSON schema versions 1.0 and 2.0 remain available.
+The new checks below are opt-in.
 
 - Use `--delivery` with lint or scan to fail on severe overlap, overflow
   and near-invisible text without failing on every warning. Reports include

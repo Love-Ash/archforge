@@ -6,7 +6,7 @@ E1 catches exactly this (a PptxGenJS-built fixture ships in [../../corpus/](../.
 
 ```bash
 node your-deck-generator.js         # produces out/deck.pptx
-pip install archforge==0.12.0
+pip install archforge==1.0.0
 archforge out/deck.pptx --profile full --fail-incomplete
 ```
 

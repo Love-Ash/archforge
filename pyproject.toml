@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "archforge"
-version = "0.12.0"
+version = "1.0.0"
 description = "Preflight quality linter for AI-generated PowerPoint: catches silent font fallback (Hangul-deep, CJK-aware), tracking damage, text collisions, off-canvas bleed, and AI-generated deck tells in built .pptx files"
 readme = "README.md"
 requires-python = ">=3.9"
@@ -16,7 +16,7 @@ authors = [{ name = "Minjae Kwon (Ash)" }]
 dependencies = ["python-pptx>=1.0,<2", "Pillow>=10"]
 keywords = ["pptx", "powerpoint", "lint", "korean", "cjk", "presentation", "agent"]
 classifiers = [
-    "Development Status :: 4 - Beta",
+    "Development Status :: 5 - Production/Stable",
     "Environment :: Console",
     "Intended Audience :: Developers",
     "Natural Language :: English",

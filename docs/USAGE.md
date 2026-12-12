@@ -35,7 +35,7 @@ archforge demo --dir tour                    # regenerate the demo pair anywhere
 ## Config file and JSON contract
 
 Project defaults live in `.archforge.json` (or `.archforge.yml` with
-`pip install "archforge[yaml]==0.12.0"`) next to the deck or in the working directory; CLI flags
+`pip install "archforge[yaml]==1.0.0"`) next to the deck or in the working directory; CLI flags
 override the config file, and the applied config path is always visible in the output.
 
 ```json

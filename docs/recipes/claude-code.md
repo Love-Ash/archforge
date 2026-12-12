@@ -4,7 +4,7 @@ Install the CLI in the environment where the skill will run. Use a virtual
 environment if your system manages Python. Activate it before starting your session.
 
 ```sh
-python -m pip install archforge==0.12.0
+python -m pip install archforge==1.0.0
 archforge --version
 ```
 

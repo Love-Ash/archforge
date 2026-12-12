@@ -3,7 +3,7 @@
 Install the CLI in the environment where the skill runs.
 
 ```bash
-pip install archforge==0.12.0
+pip install archforge==1.0.0
 ```
 
 System-prompt contract (works for any agent framework, including MCP-wrapped shells):

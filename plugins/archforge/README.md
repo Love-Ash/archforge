@@ -7,7 +7,7 @@ slipped into the footer. You can review the results without editing the deck.
 
 ## Setup
 
-You need a shell with the [Archforge 0.12.0 command-line tool](https://pypi.org/project/archforge/0.12.0/)
+You need a shell with the [Archforge 1.0.0 command-line tool](https://pypi.org/project/archforge/1.0.0/)
 already installed. Follow the [installation instructions](https://github.com/Love-Ash/archforge/blob/main/docs/recipes/claude-code.md)
 and check the version before use. The plugin contains a single skill. It does
 not install software, start a background service or ask for account credentials.
