@@ -1,0 +1,15 @@
+{
+  "name": "archforge-tools",
+  "owner": {
+    "name": "Minjae Kwon (Ash)"
+  },
+  "plugins": [
+    {
+      "name": "archforge",
+      "source": "./plugins/archforge"
+    }
+  ],
+  "metadata": {
+    "description": "Check PowerPoint decks for font, layout and contrast problems before delivery."
+  }
+}
