@@ -10,6 +10,6 @@
     }
   ],
   "metadata": {
-    "description": "Review Archforge PowerPoint findings shared as text."
+    "description": "Check PowerPoint presentations locally and save reviewed edits to a separate copy."
   }
 }

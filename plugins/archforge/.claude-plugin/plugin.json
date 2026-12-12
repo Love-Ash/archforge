@@ -1,8 +1,8 @@
 {
   "name": "archforge",
-  "displayName": "Archforge Report Review",
-  "description": "Interpret PowerPoint preflight findings you paste from Archforge. See which slide to fix first, understand each rule and spot checks that were skipped. This skill cannot open a deck or run the checker.",
-  "version": "1.0.0",
+  "displayName": "Archforge for PowerPoint",
+  "description": "Check PowerPoint slides for layout and typography issues, review sharing risks and rehearse. Save a repaired copy with a local MCP server, or ask about report excerpts in chat.",
+  "version": "1.1.0",
   "author": {
     "name": "Minjae Kwon (Ash)",
     "url": "https://github.com/Love-Ash"
@@ -21,5 +21,8 @@
   ],
   "privacyPolicyUrl": "https://github.com/Love-Ash/archforge/blob/directory/plugins/archforge/PRIVACY.md",
   "supportUrl": "https://github.com/Love-Ash/archforge/issues",
-  "documentationUrl": "https://github.com/Love-Ash/archforge/blob/directory/plugins/archforge/README.md"
+  "documentationUrl": "https://github.com/Love-Ash/archforge/blob/directory/plugins/archforge/README.md",
+  "network": {
+    "hosts": []
+  }
 }

@@ -1,0 +1,12 @@
+{
+  "mcpServers": {
+    "archforge": {
+      "command": "python",
+      "args": [
+        "-I",
+        "-B",
+        "${CLAUDE_PLUGIN_ROOT}/server.py"
+      ]
+    }
+  }
+}

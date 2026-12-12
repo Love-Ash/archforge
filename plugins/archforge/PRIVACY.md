@@ -1,48 +1,58 @@
-# Archforge Report Review privacy policy
+# Archforge for PowerPoint privacy policy
 
-Effective December 12, 2026. This policy covers the report review skill
-in the Claude directory. Minjae Kwon maintains the skill.
+Effective December 12, 2026. Minjae Kwon maintains this plugin. This
+policy covers the Archforge skill and its local MCP server.
 
-## What you share
+## What the plugin reads
 
-Use a few lines of text from your report. Rule codes, severity, slide
-numbers and counts are enough for most questions. You may replace a
-slide number with a label. Leave out names, contact details, file paths,
-slide titles, speaker notes and credentials. Full reports can contain
-these details even when a deck passes.
+When you request a local check, Claude gives the server the path to one
+presentation and the options for that check. The server processes the
+file on your computer. It can read slide text, shapes, notes, relationships
+and other parts of the presentation. File paths and presentation content
+may include names, email addresses or other personal information.
 
-## How the skill uses your message
+The server checks the selected file in memory. It does not search your
+folders, follow links in the presentation, request credentials or retrieve
+your conversation history. If you use the report explanation feature in
+chat, share only the rule codes, page numbers and counts you need.
+Remove identifying details before pasting a report.
 
-The skill gives Claude instructions for explaining the findings in your
-current message and suggesting changes. It does not open files, run
-programs, connect to servers or ask for credentials. It has no MCP
-servers, hooks, analytics or developer-operated storage.
+## What Claude receives
 
-Claude receives the text you submit, including personal information you
-choose to include. This skill sends nothing to the developer or another
-service. The developer receives no copy of your message or report through
-the skill and retains none of it.
+Claude handles the request, including the file path, and receives the
+tool result. Results can include slide numbers, shape IDs, locations,
+rule codes, counts, measurements, presentation cues and the outcome of a
+repair. A check also returns an opaque repair ID that binds a later edit
+to the inspected file in that session. The server excludes slide text,
+speaker notes, shape names, link targets and the presentation file from
+its responses.
 
-## Retention and control
+The server communicates with the host over standard input and output.
+It makes no network requests and has no analytics or developer-operated
+storage. The developer receives and retains no deck, report or prompt
+through this plugin. Claude handles conversations, tool calls, results
+and any separate uploads under your account or organization settings
+and [Anthropic's privacy policy](https://www.anthropic.com/legal/privacy).
+Your local client may keep diagnostic logs.
 
-Your conversation and any files you separately upload to Claude are
-subject to the terms and controls for your Claude account or organization.
-See [Anthropic's privacy policy](https://www.anthropic.com/legal/privacy)
-and your account settings for information about those controls.
-Removing a local report does not remove a conversation.
+## Copies and retention
 
-The separate Archforge application can inspect a presentation and produce
-a report where you run it. This skill never launches that application or
-imports its output. You decide which results to share. Reports, repaired
-copies and original files you save remain under your control or that of
-your storage provider.
+Inspection alone writes no presentation. If you request a repair, the
+server can save a new .fixed.pptx file next to the original. This copy
+can still contain personal information, comments, hidden slides, notes
+and embedded objects. A repair does not sanitize a deck.
 
-## Privacy and support requests
+You control how long the files remain on your computer. Remove copies
+you no longer need through your file manager. Your storage provider may
+sync or back up the folder independently. Removing a local file does
+not remove a conversation from Claude. The server keeps no database of
+checks. Its temporary signing key expires when the process ends.
 
-You can contact the maintainer through
-[project support](https://github.com/Love-Ash/archforge/issues).
-Issues are public. Describe the problem without including identifying
-details, files or report contents. GitHub handles those posts under
+## Contact
+
+Use [project support](https://github.com/Love-Ash/archforge/issues) for
+questions about this policy. Issues are public. Keep personal details,
+file paths and presentations out of your post. GitHub handles posts under
 [its privacy statement](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement).
-For security concerns, follow the
+For a security concern, follow the
 [security reporting instructions](https://github.com/Love-Ash/archforge/blob/main/SECURITY.md).
