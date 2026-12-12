@@ -1,7 +1,7 @@
 {
   "name": "archforge",
-  "displayName": "Archforge Report Review",
-  "description": "Interpret PowerPoint preflight findings you paste from Archforge. See which slide to fix first, understand each rule and spot checks that were skipped. This skill cannot open a deck or run the checker.",
+  "displayName": "Archforge",
+  "description": "Review slide wording and layout in chat. Get a revised headline, a specific layout change or a prioritized fix list from Archforge findings. The skill does not open or edit PowerPoint files.",
   "version": "1.0.0",
   "author": {
     "name": "Minjae Kwon (Ash)",
@@ -19,7 +19,5 @@
     "cjk",
     "quality-gate"
   ],
-  "privacyPolicyUrl": "https://github.com/Love-Ash/archforge/blob/directory/plugins/archforge/PRIVACY.md",
-  "supportUrl": "https://github.com/Love-Ash/archforge/issues",
-  "documentationUrl": "https://github.com/Love-Ash/archforge/blob/directory/plugins/archforge/README.md"
+  "privacyPolicyUrl": "https://github.com/Love-Ash/archforge/blob/claude-review/plugins/archforge/PRIVACY.md"
 }

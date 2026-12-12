@@ -1,31 +1,37 @@
-# Archforge Report Review
+# Archforge
 
-Which slide should you fix first? Paste a few findings from Archforge
-and ask for a repair plan. The skill explains what the rule measured,
-which findings failed your checks and what to verify on the slide.
+Paste a slide title and the evidence behind it. Ask for a headline you
+can use in PowerPoint. If you share a redacted slide image in the chat,
+you can also ask which label is hard to read and where to move it.
 
-[Privacy policy](https://github.com/Love-Ash/archforge/blob/directory/plugins/archforge/PRIVACY.md) | [Support](https://github.com/Love-Ash/archforge/issues)
+[Privacy](https://github.com/Love-Ash/archforge/blob/claude-review/plugins/archforge/PRIVACY.md) | [Support](https://github.com/Love-Ash/archforge/issues)
 
-## What runs
+## Try it
 
-This directory edition works with the text in your message. It cannot
-inspect a presentation, launch a local program or change a file. There
-are no MCP servers, shell commands, hooks, credentials or downloads.
-You can try the examples below without an Archforge account or software.
+- My title is "Trial results". Activation among trial users rose from 40% in April to 46% in May. Give me a clearer title without guessing why it rose.
+- Look at the slide image in this message. Which change would make the chart easier to read from the back of a room?
+- My Archforge report lists W16 and W15 on slide 7. Which should I fix first, and what should I check again afterward?
 
-If you need a new report, check your file separately with
-[Archforge 1.0.0](https://pypi.org/project/archforge/1.0.0/).
-You decide what to paste into Claude. Include slide numbers, rule codes
-and whether each finding was an error or a warning. Leave out the deck
-and the full report. Even a clean report can contain slide titles,
-paths and names. The skill has no access to the file you checked.
+For the first example, a useful headline is "Trial activation rose 6
+percentage points in May." For the last example, move the off-slide
+object back onto the slide before deciding whether the overlap remains.
 
-## Try these requests
+## What the skill does
 
-- Slide 17 has one W15 error and two W16 errors in delivery mode. What should I fix first?
-- My report says pass=true and incomplete=true. Does that cover every check?
-- The sharing check found notes on slide 1 and comments on slide 2. What should I review before sending the deck?
+The skill suggests edits in chat. It can work with wording alone or
+explain a few findings from a report you already have. It distinguishes
+what is visible on a slide from what a check measured. It cannot inspect
+a PowerPoint file, measure exact contrast from a screenshot or save a
+revised presentation. Apply the suggested edits in your slide editor.
 
-If you have only a rule code, ask what it means. To explain a pass or
-failure, the skill may also need the profile, severity or the summary.
-A layout estimate cannot establish what a slide looks like on screen.
+There is no installation step beyond adding the plugin. You do not need
+an Archforge account or any other software to use this skill. The skill
+runs no commands and uses no tools, connectors or external services.
+The standalone Archforge checker is separate from this plugin.
+
+## Privacy
+
+Share only what is needed for the question. Remove identifying details,
+notes and confidential material. Claude receives what you share in the
+chat. The developer receives and retains none of it through this skill.
+See the [privacy policy](PRIVACY.md) for details.
