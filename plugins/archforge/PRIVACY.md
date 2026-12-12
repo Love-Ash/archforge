@@ -24,18 +24,15 @@ or to another service.
 ## Retention and control
 
 The developer does not receive or retain your messages, images, reports
-or suggested edits through the plugin. Claude handles your conversation
-under the settings and terms of your account or organization. See
-[Anthropic's privacy policy](https://www.anthropic.com/legal/privacy)
-and your account settings for information on retention and deletion.
-You control any copies you save outside the conversation.
+or suggested edits through the plugin. Anthropic processes your
+conversation under its privacy policy and the terms that apply to your
+account or organization. Use your account settings to manage chat history
+and deletion. You control any copies you save outside the conversation.
 
 ## Privacy and support requests
 
-You can contact the maintainer through
-[project support](https://github.com/Love-Ash/archforge/issues).
-Issues are public. Describe the problem without including identifying
-details, files or report contents. GitHub handles those posts under
-[its privacy statement](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement).
-For security concerns, follow the
-[security reporting instructions](https://github.com/Love-Ash/archforge/blob/main/SECURITY.md).
+For help, use the support link in the Archforge overview or the project's
+issue tracker on GitHub. Anyone can read a public issue. Leave out names,
+files, slide text and report contents. GitHub handles these posts under
+its privacy statement. For security concerns, follow the private
+reporting instructions in the project's security policy.
